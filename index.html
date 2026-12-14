@@ -241,6 +241,80 @@ footer{display:flex;justify-content:space-between;margin-top:3.4vh;padding-top:1
  #menu.portrait #turntable button:not(.close){padding:9px min(1.8vw,10px)}
  .glassReel button{flex:1}
 }
+#menu.archive article{width:min(720px,94vw)}
+.leafHead,.leafFoot,.leafRows>div,.leafChanges>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.leafRows>div,.leafChanges>div{padding:14px 0;border-bottom:1px solid #ad94574b}
+.leafRows b{font:italic 25px Georgia;color:#b0935a}
+.leafRows span{flex:1;line-height:1.7}.leafRows small{color:#a6b9b3;font:13px/1.7 var(--sans)}
+#menu.archive section button:not(.close){padding:12px 9px;font-size:15px;border:0}
+.leafHead{background:linear-gradient(90deg,transparent,#bb9d691f,transparent);color:#f6dca7}
+.leafHead button:before,.leafRows button:before{display:none}
+.leafChanges span{font-variant-numeric:tabular-nums;color:#ffdc99}
+@media(max-width:680px){.leafRows>div{flex-wrap:wrap;padding:8px 0;gap:4px 16px}.leafRows section{width:100%;text-align:right}#menu.archive section button:not(.close){padding:6px 12px}.leafRows span{font-size:14px}}
+@media(max-height:570px){.titleBlock button{padding:6px 9px}.titleBlock{max-height:94vh;overflow:auto;scrollbar-width:thin}}
+
+.tradeTabs,.trade{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tradeTabs button:before,.trade button:before{display:none}
+#menu .tradeTabs button:not(.close){text-align:center;padding:10px 0;letter-spacing:.05em}
+.trade{grid-template-columns:1fr 1fr;max-height:44vh;gap:9px;margin:14px 0}
+.trade button{display:grid;align-items:baseline;grid-template-columns:1fr auto;border:1px solid #d9b27c29;background:#dbc59407}
+.trade strong{font-weight:400;letter-spacing:.06em}.trade b{color:#f0c981}
+.trade small{grid-column:1/-1;color:#bad0c9;letter-spacing:.03em;line-height:1.75;margin-top:5px;font-family:var(--sans)}
+#menu.bazaar button:disabled{opacity:.7}
+#menu.atelier .items{max-height:clamp(114px,25vh,274px);overflow:auto;scrollbar-width:thin}
+#menu.spellbook .scroll{max-height:44vh}
+#menu.pause article{width:min(615px,92vw)}
+#menu.pause .choices{display:grid;grid-template-columns:1fr 1fr;gap:5px 17px}
+@media(max-width:660px){.trade{grid-template-columns:1fr}#menu.pause .choices{grid-template-columns:1fr;gap:1px}}
+
+#touchAux button[data-pad=art]{color:#ffbb7a}#touchAux button[data-pad=spell]{color:#9cdefe}
+@media(max-width:630px) and (orientation:portrait){#touchAux{max-width:143px;flex-wrap:wrap}}
+@media(max-height:520px){#touchAux button{height:33px;width:33px}.touch #statsHud{max-width:58vw;white-space:normal}}
+
+.tradeTabs{grid-template-columns:repeat(auto-fit,minmax(14%,1fr))}
+#menu.bazaar article{width:min(90vw,920px)}
+@media(max-width:650px){.tradeTabs{grid-template-columns:repeat(3,1fr)}}
+
+body.showFilm,body.showFilm #view{background:#000}body.showFilm #view{object-fit:contain}
+body.showFilm :is(#veil,#region,#msg,#hud,#touch,#menu,#home){display:none!important}
+#screening{position:fixed;inset:0;z-index:60;margin:auto;width:min(100vw,177.77778vh);height:min(56.25vw,100vh);color:#fff4d6;background:linear-gradient(0deg,#000 0 7%,#0008 7.1%,transparent 25%,transparent 87%,#0004 92.9%,#000 93%)}
+#filmWord{position:absolute;left:8%;top:19%;font-weight:400;text-shadow:0 2px 14px #000,0 0 5px #000}
+#filmPlace{font:clamp(11px,min(1.1vw,1.96vh),28px) Georgia,serif;letter-spacing:.25em;color:#f5d499;padding:.6em 0}
+#filmTitle{letter-spacing:.19em;font-size:clamp(20px,min(2.6vw,4.63vh),76px)}
+.inscription #filmWord{top:50%;left:50%;width:95%;transform:translate(-50%,-53%);text-align:center}
+.inscription #filmTitle{font-size:clamp(24px,min(4.28vw,7.61vh),116px);letter-spacing:.39em;text-indent:.39em;color:#e9d4a8}
+#screening.passing #filmTitle{color:#d2553e;text-shadow:0 .05em .09em #210204,0 0 .55em #740408}
+#subtitle{position:absolute;bottom:9.8%;left:6%;width:88%;line-height:1.6;font-size:clamp(12px,min(1.62vw,2.88vh),48px);letter-spacing:.096em;text-align:center;text-shadow:0 0 .16em #000,0 .08em .12em #000,0 0 .6em #000}
+#filmSkip{position:absolute;bottom:.45%;right:2.1%;height:6.1%;display:flex;align-items:center;gap:.8em;padding:0 1em;background:none;border:0;opacity:.69;font-size:clamp(11px,min(1.04vw,1.85vh),26px);color:#eedab4}
+#filmSkip:hover,#filmSkip:focus-visible{opacity:1}#filmSkip kbd{font:1em Georgia,serif;border:1px solid #e8d3a975;padding:.09em .43em}
+#filmStep{position:absolute;bottom:0;left:0;width:100%;height:1px;background:linear-gradient(90deg,#ae864e28,#dab377bf);transform-origin:left}
+.choices .filmChoice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45em}.filmChoice small{color:#d8c095;letter-spacing:.05em}
+@media(pointer:coarse){#filmSkip kbd{display:none}#filmSkip{min-height:28px}}
+#screening.finale #filmWord{top:71%;transform:translate(-50%,-35%)}#screening.finale #filmTitle{font-size:clamp(22px,min(3.78vw,6.72vh),118px);letter-spacing:.36em}
+.patrol{display:grid;grid-template-columns:minmax(270px,.81fr) minmax(310px,1fr);gap:4%;margin-top:2vh}
+.patrol nav button:before,.choices .filmChoice:before{display:none}
+.patrol nav{position:relative;display:flex;flex-direction:column;max-height:59vh;overflow:auto;scrollbar-width:thin}
+#menu .patrol nav button:not(.close){display:grid;grid-template-columns:2.5em 1fr auto;align-items:center;font-size:15px;letter-spacing:.055em;padding:clamp(6px,1.07vh,11px) .87em;text-align:left;flex-shrink:0;line-height:1.4}
+.patrol nav em,.patrol nav small,.patrol aside{color:#d8c095;font:15px Georgia,serif}
+.patrol nav small{font-size:13px;text-align:right}
+.patrol .filmChoice small{font-family:var(--sans);font-size:13px}
+.patrol h3{margin:.3em 0;color:#f5d6a1}
+.patrol table{width:100%;border-collapse:collapse;font:15px/1.85 Georgia,serif;font-variant-numeric:tabular-nums;text-align:right}
+.patrol th{color:#e3c897;font:14px var(--sans);text-align:left}
+.patrol tr{border-block:1px solid #ddb76f29}
+.patrol aside{font-size:14px;letter-spacing:.08em;margin-top:16px}
+.ledgerPrize{font:12px/1.6 var(--sans);color:#adb8af;margin-block:4px 9px;letter-spacing:.04em}
+#menu .patrol .filmChoice{font-size:15px;padding:.58em 6px;letter-spacing:.067em}
+@media(max-width:810px){
+ .patrol{display:block}
+ .patrol nav{flex-direction:row;overflow-x:auto;margin-bottom:1em}
+ #menu .patrol nav button:not(.close){display:flex;gap:.67em;flex:none;white-space:nowrap}
+ .patrol .scroll{max-height:49vh}
+}
+
+
+
+
 
 
 
@@ -248,6 +322,12 @@ footer{display:flex;justify-content:space-between;margin-top:3.4vh;padding-top:1
 
 </style></head><body>
 <canvas id="view"></canvas>
+<section id="screening" aria-label="历史时刻" hidden>
+ <div id="filmWord"><div id="filmPlace"></div><div id="filmTitle"></div></div>
+ <div id="subtitle" aria-live="polite"></div>
+ <button id="filmSkip" type="button"><kbd>Space</kbd> 跳过</button>
+ <div id="filmStep"></div>
+</section>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;height:0;width:0"><defs>
 <symbol id="seal" viewBox="-50 -50 100 100">
 <g fill="none" stroke="currentColor"><path d="M-13 -39A41 41 0 1 0 13 -39M-22 -27A35 35 0 1 0 23 -26" stroke-width="1.3"/>
@@ -265,7 +345,7 @@ footer{display:flex;justify-content:space-between;margin-top:3.4vh;padding-top:1
 <div id="keys"><kbd>B</kbd> 背包　 <kbd>M</kbd> 校图　 <kbd>J</kbd> 手记　 <kbd>Tab</kbd> 行囊　 <kbd>H</kbd> 隐藏</div>
 <div id="fight" hidden><div id="foeName"></div><i><b id="bossLife"></b></i><i class="balance"><b id="bossBalance"></b></i><small id="warning"></small></div>
 <div id="mobile"><div id="pad"><i></i></div><div id="touchTools"><button data-pad="menu">行囊</button><button data-pad="bag">背包</button><button data-pad="map">校图</button></div>
-<div id="touchAux"><button data-pad="lock" aria-label="锁定游影">锁</button><button data-pad="sip" aria-label="饮用余温瓶">饮</button><button data-pad="echo" aria-label="释放共振">鸣</button></div>
+<div id="touchAux"><button data-pad="art" aria-label="发动战技">技</button><button data-pad="spell" aria-label="法杖施法">术</button><button data-pad="leaf" aria-label="切换法术">换</button><button data-pad="lock" aria-label="锁定游影">锁</button><button data-pad="sip" aria-label="饮用余温瓶">饮</button><button data-pad="echo" aria-label="释放共振">鸣</button></div>
 <div id="touchFight"><button data-pad="jump">跃</button><button data-pad="heavy">重</button><button data-pad="use">交互</button><button data-pad="guard">守</button><button data-pad="light">轻</button><button data-pad="roll">闪</button></div></div>
 </section>
 <div id="region"></div><div id="msg" role="status"></div>
@@ -277,8 +357,9 @@ footer{display:flex;justify-content:space-between;margin-top:3.4vh;padding-top:1
 <button class="primary" id="begin" data-cmd="start">进入云谷</button>
 <button id="slotsBtn" data-cmd="identity" hidden>切换出身</button>
 <button data-cmd="trail">选择出发地</button>
+<button data-cmd="books">存档与读档</button>
 <button id="introHelp" data-cmd="help">操作与画面</button></div>
-<div id="edition">云 谷　 ·　蚀 夜　　/　　0.5.1　夜 巡 云 谷</div>
+<div id="edition">云 谷　 ·　蚀 夜　　/　　0.6.0　未 尽 之 钟</div>
 </section>
 <section id="gfxPause" role="alert" hidden><div><svg class="smallSeal"><use href="#seal"/></svg><h2>画面暂时中断</h2><p id="gfxStatus"></p><button type="button" id="gfxReload">重新载入云谷</button></div></section>
 <div id="loading"><svg><use href="#seal"/></svg><strong>西湖之魂</strong><p id="stage">正在唤醒云谷</p><i><b id="bar"></b></i></div>
@@ -288,7 +369,7 @@ window.addEventListener('error',e=>fatal(e.message+'　'+e.lineno));
 window.addEventListener('unhandledrejection',e=>fatal(e.reason?.message||String(e.reason)));
 </script>
 <script type="module">
-import('./yungu.js?v=24324663c96b').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
+import('./yungu.js?v=692c6a535405').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
 </script>
 <!-- The MIT License
 
