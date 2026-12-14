@@ -1260,7 +1260,7 @@ function initRender(){
  uni('lanternMap',null);uni('grainMap',noise);uni('uTime',0);uni('uNight',0);uni('uDusk',0);uni('uMist',.0035);
  uni('skyLow',V());uni('skyHigh',V());uni('haze',V());uni('dayLight',V());uni('sunlight',V());uni('walker',V());
  uni('uBasement',0);uni('uMirror',0);uni('quality',1);uni('enclosed',0);
- lowShadow=rt(4096,4096,true);closeShadow=rt(2048,2048,true);
+ lowShadow=rt(detail?4096:2048,detail?4096:2048,true);closeShadow=rt(detail?2048:1024,detail?2048:1024,true);
  sunCamera=new T.OrthographicCamera(-782,782,782,-782,.5,2130);
  sunLocal=new T.OrthographicCamera(-44,44,44,-44,.5,500);
  uni('mapSun',lowShadow.depthTexture);uni('mapNear',closeShadow.depthTexture);uni('sunVP',new T.Matrix4());uni('nearVP',new T.Matrix4());
@@ -1301,11 +1301,17 @@ function resize(){
  const dpi=devicePixelRatio||1;
  const ratio=min(detail===2?max(dpi,1.42):dpi,maxW/w,4096/h,sqrt([1330000,3990000,7250000][detail]/(w*h)),detail===0?.833:detail===2?2:1.52);
  const W=max(2,floor(w*ratio)),H=max(2,floor(h*ratio));
- cam.aspect=w/h;cam.updateProjectionMatrix();render.setSize(W,H,false);
+ cam.aspect=w/h;cam.updateProjectionMatrix();
+ if(frameRT&&frameRT.width===W&&frameRT.height===H&&U.quality.value===detail){
+  if(phase==='map')drawMap();return
+ }
+ const shadowSize=detail?4096:2048;
+ lowShadow.setSize(shadowSize,shadowSize);closeShadow.setSize(shadowSize/2,shadowSize/2);
+ render.setSize(W,H,false);
  for(const t of [frameRT,glareA,glareB,mirrorRT])if(t)t.dispose();
  frameRT=rt(W,H,true,detail===2?4:detail===1?2:0);
  glareA=rt(floor(W/4),floor(H/4));glareB=rt(floor(W/4),floor(H/4));
- mirrorRT=rt(floor(W*.5),floor(H*.5),true);U.mirrorMap.value=mirrorRT.texture;
+ mirrorRT=rt(detail?floor(W*.5):2,detail?floor(H*.5):2,true);U.mirrorMap.value=mirrorRT.texture;
  U.viewportY.value=H;U.quality.value=detail;renderDistance=[.65,1,1.35][detail];
  post.uniforms.pixel.value.set(1/W,1/H);post.uniforms.frame.value=frameRT.texture;post.uniforms.depth.value=frameRT.depthTexture;post.uniforms.glare.value=glareB.texture;
  mirrorNeeded=true;shadowDirty=true;
@@ -8320,7 +8326,7 @@ function hideMenus(){
 function resume(lock=true){
  hideMenus();
  if(wasHome){wasHome=false;$('home').hidden=false;$('hud').hidden=true;phase='title';return}
- phase='play';if(lock)requestLook();
+ phase='play';protectSession(true);if(lock)requestLook();
  lastTick=performance.now();lastHUD='~'
 }
 function panel(id,kicker,title,body,cls='',back='resume'){
@@ -8340,8 +8346,8 @@ function helpMenu(){
  '<div class="twocol"><div class="keylist">'+[
  ['W A S D','移动'],['鼠标 / 方向键','转动镜头'],['滚轮','拉近或拉远'],['Shift','短按翻滚，长按奔跑'],['空格 / X','跳跃 / 慢走'],['E','开关门、交谈、呼梯与乘梯'],['V','切换第一、第三人称'],['左键 / F','轻击 / 重击'],['右键','格挡，精确时机可削韧'],['鼠标中键 / R','锁定或解除 / 共振'],['Q / B','余温瓶 / 背包'],['P / L','查看角色 / 一号门教学'],['M / J','校图 / 手记'],['Tab / Esc','打开行囊或返回'],['H / T','界面 / 天色'],['F11','浏览器全屏']
  ].map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div><div>'+
- list(btn('quality','画质　'+['流畅','均衡','精细'][detail]),btn('sensitivity','鼠标灵敏度　'+['低','较低','标准','高'][save.sensitivity]),btn('capture','鼠标　'+(save.freeMouse?'自由光标':'捕获转向')),btn('day','天色　'+climates[atTime][0]),btn('audio','声音　'+(save.sound?'开':'关')),btn('peace',save.peace?'模式　自由探索':'模式　迎新试炼'))+
- '<p class="muted">'+(save.peace?'书院学长不会主动攻击。可自由进入所有已开放区域。':'一号门有三名游影，书院东门有学长的试炼。所有挑战都可绕行。')+'</p><p class="muted">自由光标模式下，按住 Alt 加左键拖动视角。捕获模式下，单击画面可以重新捕获。按 Tab 释放鼠标。进度在本机自动保存，重返时从上次点亮的余烬出发。</p>'+btn('resume',wasHome?'返回标题':'继续探索','primary')+'</div></div>','wide')
+ list(btn('quality','画质　'+['流畅','均衡','精细'][detail]),btn('sensitivity','鼠标灵敏度　'+['低','较低','标准','高'][save.sensitivity]),btn('capture','鼠标　'+(save.freeMouse?'自由光标':'捕获转向')),btn('day','天色　'+climates[atTime][0]),btn('audio','声音　'+(save.sound?'开':'关')),btn('confirmExit','离开确认　'+(save.confirmExit?'开':'关')),btn('peace',save.peace?'模式　自由探索':'模式　迎新试炼'))+
+ '<p class="muted">'+(save.peace?'书院学长不会主动攻击。可自由进入所有已开放区域。':'一号门有三名游影，书院东门有学长的试炼。所有挑战都可绕行。')+'</p><p class="muted">自由光标模式下，按住 Alt 加左键拖动视角。捕获模式下，单击画面可以重新捕获。按 Tab 释放鼠标。长按 Shift 奔跑，避免误按 Ctrl＋W 关闭标签页。进度在本机自动保存，重返时从上次点亮的余烬出发。正常退出请先保存并返回标题。</p>'+btn('resume',wasHome?'返回标题':'继续探索','primary')+'</div></div>','wide')
 }
 function interact(){
  if(phase!=='play'||ride)return;const p=getNearest();if(!p){toast('靠近门、电梯、人物或发光物再按 E');return}
@@ -8647,6 +8653,7 @@ function command(str){
  if(k==='say')welcome(+v);
  if(k==='quality'){detail=(detail+1)%3;save.quality=detail;resize();drawFrame();writeSave();helpMenu()}
  if(k==='sensitivity'){save.sensitivity=(save.sensitivity+1)%4;writeSave();helpMenu()}
+ if(k==='confirmExit'){save.confirmExit=!save.confirmExit;protectSession(!wasHome);writeSave();helpMenu()}
  if(k==='capture'){save.freeMouse=!save.freeMouse;writeSave();helpMenu()}
  if(k==='audio'){
   save.sound=!save.sound;writeSave();initSound();if(bus)bus.gain.setTargetAtTime(save.sound?.48:0,audio.currentTime,.08);
@@ -8662,7 +8669,7 @@ function command(str){
  }
  if(k==='deck'){changeDeck(openPoint.lift,+v);resume();sound('lift')}
  if(k==='title'){
-  writeSave();keys.clear();noHUD=wasHome=false;clearArena(false);
+  writeSave();protectSession(false);keys.clear();noHUD=wasHome=false;clearArena(false);
   relocate(spawn);hideMenus();titleCamera();hero.g.visible=hero.shade.visible=false;
   $('region').hidden=$('hud').hidden=true;$('home').hidden=false;phase='title';labelStart()
  }
@@ -8673,7 +8680,7 @@ function setupUI(){
  document.addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]');if(b)command(b.dataset.cmd)});
  window.addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)&&(phase==='play'||e.code==='Tab'))e.preventDefault();
-  if(e.repeat)return;
+  if(e.repeat||gpuWaiting)return;
   const c=e.code;
   if(phase==='title'){if(c==='Enter'||c==='Space')command('start');return}
   if(phase==='loading')return;
@@ -8693,6 +8700,11 @@ function setupUI(){
    if(c==='Escape'||c==='Tab'||(c==='KeyM'&&phase==='map')||(c==='KeyJ'&&phase==='journal')||(c==='KeyE'&&['rest','read','talk','lift'].includes(phase)))resume(c!=='Escape');
    return
   }
+  if(c==='ControlLeft'||c==='ControlRight'){
+   if(!keys.has('ControlLeft')&&!keys.has('ControlRight'))toast('长按 Shift 奔跑，Ctrl＋W 会关闭网页');
+   return
+  }
+  if(e.ctrlKey||e.metaKey)return;
   keys.add(c);
   if(c==='KeyE')interact();
   if(c==='KeyM')openMap();
@@ -8744,7 +8756,7 @@ function setupUI(){
   }
  });
  canvas.addEventListener('wheel',e=>{if(phase==='play')player.zoom=clamp(player.zoom+e.deltaY*.003,1.73,7.3)},{passive:true});
- function dropControls(){releaseInput();if(typeof fitting!=='undefined')fitting.drag=null;if(phase==='play')pauseMenu()}
+ function dropControls(){if(phase==='play')writeSave();releaseInput();if(typeof fitting!=='undefined')fitting.drag=null;if(phase==='play')pauseMenu()}
  window.addEventListener('blur',dropControls);
  window.addEventListener('focus',resetSight);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){dropControls();writeSave()}else resetSight()});
@@ -8807,6 +8819,49 @@ function updateSound(dt){
   else{chime(hz,.052,4,0,'sine',0,.068);chime(hz*2.004,.016,2.5,.016)}
   nextChime=clockTime+rd(2.1,5.9)
  }
+}
+
+
+// ---- 15-session.js ----
+// Keep the browser in charge of reserved keys. Only an active journey
+// has transient state (position, combat and uncommitted discoveries).
+function leaveWarning(e){
+ writeSave();releaseInput();
+ if(phase==='play')pauseMenu();
+ e.preventDefault();e.returnValue=true
+}
+function protectSession(playing){
+ window.removeEventListener('beforeunload',leaveWarning);
+ if(playing&&save.confirmExit)window.addEventListener('beforeunload',leaveWarning)
+}
+let gpuWaiting=false;
+function watchGraphics(){
+ const canvas=$('view');
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();if(gpuWaiting)return;
+  gpuWaiting=true;
+  const saved=writeSave();releaseInput();unlock();
+  if(phase==='play')pauseMenu();
+  $('gfxStatus').textContent=(saved?'已在本机保存进度。':'暂时无法写入本机存档。')+'正在等待显卡恢复。若画面长时间没有恢复，可用流畅画质重新载入。';
+  $('gfxPause').hidden=false
+ });
+ $('gfxReload').onclick=()=>{
+  if(!gpuWaiting)return;
+  save.quality=0;
+  if(!writeSave()&&!window.confirm('存档写入失败，重新载入可能会丢失进度。仍要继续吗？'))return;
+  protectSession(false);location.reload()
+ };
+ canvas.addEventListener('webglcontextrestored',()=>{
+  if(!gpuWaiting)return;
+  // WebGLRenderer restores programs and textures. The contents of all
+  // shadow/reflection targets, however, have to be drawn from scratch.
+  setTime(atTime);lastTick=performance.now();resetSight();
+  if(window.loadedYungu){
+   if(inStudio())drawStudio();else drawFrame()
+  }
+  gpuWaiting=false;$('gfxPause').hidden=true;
+  if(window.loadedYungu)toast('画面已恢复，按 Tab 或选择继续旅途')
+ })
 }
 
 
@@ -9239,7 +9294,7 @@ function restoreRecord(d){
  const value={...newGame(),...d};
  for(let k of ['flags','fires','pages','visited','roads','seen','rooms'])value[k]=table(value[k]);
  value.quality=integer(value.quality,1,0,2);value.time=integer(value.time,0,0,2);
- value.sensitivity=integer(value.sensitivity,2,0,3);value.freeMouse=value.freeMouse===true;
+ value.sensitivity=integer(value.sensitivity,2,0,3);value.freeMouse=value.freeMouse===true;value.confirmExit=value.confirmExit!==false;
  value.home=typeof value.home==='string'?value.home:'';
  for(let k of ['born','peace','sound'])if(typeof value[k]!=='boolean')value[k]=k!=='peace';
  const src=table(value.rpg),role=integer(src.role,0,0,origins.length-1),sex=integer(src.sex,0,0,1);
@@ -9322,7 +9377,7 @@ function readSlot(role,sex){
 }
 function takeIdentity(role,sex){
  if(save.born)writeSave();
- const preferences={sensitivity:save.sensitivity,freeMouse:save.freeMouse,quality:save.quality,time:save.time,sound:save.sound};
+ const preferences={confirmExit:save.confirmExit,sensitivity:save.sensitivity,freeMouse:save.freeMouse,quality:save.quality,time:save.time,sound:save.sound};
  const existing=readSlot(role,sex);
  save={...newGame(),...(existing||{rpg:birth(role,sex)}),...preferences,born:true};
  ensureProgress();recalc(true);dress(hero,record());resetAllDoors();
@@ -11875,7 +11930,7 @@ function headpiece(h,i){
 
 // ---- 20-main.js ----
 const key='WestlakeSouls.yungu.eclipse.v2';
-function newGame(){return {flags:{},fires:{},pages:{},visited:{},roads:{},seen:{},home:'',peace:false,freeMouse:false,sensitivity:2,quality:1,time:0,sound:true,rooms:{},rpg:birth(),born:false,version:2}}
+function newGame(){return {flags:{},fires:{},pages:{},visited:{},roads:{},seen:{},home:'',peace:false,freeMouse:false,confirmExit:true,sensitivity:2,quality:1,time:0,sound:true,rooms:{},rpg:birth(),born:false,version:2}}
 let save=newGame();
 function readSave(){
  try{const d=JSON.parse(localStorage.getItem(key));if(d?.version===2)save={...newGame(),...d,born:d.born??true}}catch{}
@@ -11895,7 +11950,7 @@ async function boot(){
  await tick('正在接通地下管廊',55);inLayer(under,lowerVault);
  await tick('根须正在穿透石缝',62);random=rng(2812);heartWood();sweepDone();
  await tick('正在点亮长明树',72);bake();sortScenery();decals();createActors();
- await tick('正在凝聚真理余烬',84);setupUI();streamAt(player.pos,true);titleCamera();
+ await tick('正在凝聚真理余烬',84);setupUI();watchGraphics();streamAt(player.pos,true);titleCamera();
  animatePerson(hero,0);hero.g.visible=hero.shade.visible=false;
  await tick('正在凝成蚀日与倒影',91);await programs.ready;
  visualTick(.016);guardianTick(.016);drawFrame();programs.finish()
@@ -11908,9 +11963,10 @@ function titleCamera(){
 }
 function startGame(){
  hideMenus();$('home').hidden=true;$('hud').hidden=false;phase='play';
- save.born=true;recalc(true);clearArena(true);initSound();returnHome();requestLook();sound('fire');writeSave();lastTick=performance.now()
+ save.born=true;protectSession(true);recalc(true);clearArena(true);initSound();returnHome();requestLook();sound('fire');writeSave();lastTick=performance.now()
 }
 function loop(now){
+ if(gpuWaiting){lastTick=now;requestAnimationFrame(loop);return}
  const raw=(now-lastTick)/1000;lastTick=now;const dt=min(.084,max(0,raw));
  dtAvg=dtAvg*.94+min(raw,.2)*.06;
  if(!document.hidden&&inStudio()){
@@ -11921,7 +11977,7 @@ function loop(now){
   if(phase==='play'){
    for(let left=dt;left>.00001;left-=.016)advance(min(.016,left));
    streamAt(player.pos);followCam(dt);updateUI(dt);updateSound(dt);
-   if(clockTime-lastSave>6){writeSave();lastSave=clockTime}
+   if(clockTime-lastSave>3){writeSave();lastSave=clockTime}
   }else{cam.position.x=gateX+9.42+sin(clockTime*.14)*1.09;cam.lookAt(gateX-7.441,8.61,gateZ)}
   visualTick(dt);flash=max(0,flash-dt*1.8);injury=max(0,injury-dt);shake=max(0,shake-dt);
   drawFrame()
