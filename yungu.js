@@ -34615,7 +34615,12 @@ function seedDispensaries(){
   for(let j=0;j<(i<8?4:2);j++){
    const places=['F17','E4','H5','H1','F14','C12','J1','H2','E7','E9','E8','E3','Q1','Q4','E2','H4','E5','E12','E1','Q3','H6','F4','Q6','C17'];
    const b=estate.get(places[(i*7+5*j)%places.length]),k=(i+3*j)%b.n;
-   const p=globalAt(b,(j%2?1:-1)*b.w*(.181+.052*j),-.441,b.y[k]+.147);
+   // On these storeys the centre of a table lies on the former pick-up.
+   // Use the passage between the two inner banks, in the canteen's own basis.
+   const aisle=(b.w*.5+4.819)*.5;
+   const x=b.id==='F17'&&k===0&&j===0?-aisle+3.285:b.id==='C17'&&k===1?aisle:
+        (j%2?1:-1)*b.w*(.181+.052*j);
+   const p=globalAt(b,x,-.441,b.y[k]+.147);
    poi('cache','rx'+i+'_'+j,'封蜡药瓶 · '+name,p.x,p.z,b.name,p.y,{ampoule:i,folio:true,where:b.name+' · '+shortId(b,k)})
   }
  }
@@ -43894,8 +43899,8 @@ function readStone(n=-1,message=''){
   const e=spectres.get(id),done=!m.unmet.includes(id),known=done||save.flags['faced.'+id];
   return '<li class="'+(done?'taken':'')+'">'+(done?'◆ ':'◇ ')+(known?principals[id][0]:'未留名者')+'　'+(e?.zone||'灰烬里的云谷')+'</li>'
  }).join('');
- const desc=m.kind==='spells'?'传说法术　·　智识 '+m.iq+(senses<m.iq?'（未达）':'')+'　·　'+shelfCost(record().gear[0],spells[m.i][3],true)+' FP　·　施法 '+spells[m.i][4]+' 秒':
- '传说'+formOf(m.i)+'　·　'+m.art+'　·　'+shelfCost(m.i,arts[m.i][3],false)+' FP　·　冷却 '+Number((arts[m.i][4]*vitals.cool*(brewActive(9)?.57:1)).toFixed(2))+' 秒';
+ const desc=m.kind==='spells'?'传说法术　·　智识 '+m.iq+(senses<m.iq?'（未达）':'')+'<br>'+shelfCost(record().gear[0],spells[m.i][3],true)+' FP　·　施法 '+spells[m.i][4]+' 秒':
+ '传说'+formOf(m.i)+'　·　'+m.art+'<br>'+shelfCost(m.i,arts[m.i][3],false)+' FP　·　冷却 '+Number((arts[m.i][4]*vitals.cool*(brewActive(9)?.57:1)).toFixed(2))+' 秒';
  const get=m.ready&&!paper?btn('takeStone:'+m.n,'拓印「'+m.name+'」','primary'):'<p class="highlight">'+(m.owned?'已拓印　·　'+(m.kind==='spells'?'N 查看法术':'B 查看兵装'):m.ready?'在任意真理余烬拓印':'集齐碑文中的印记，击败对应首领')+'</p>';
  panel('inscriptions','E P I T A P H S　 /　 '+entries.filter(t=>t.owned).length+'　·　'+entries.length,'失传碑铭',
  '<div class="twocol stoneTable"><div class="scroll stoneRows"><h3>兵装</h3>'+entriesFor('arms')+'<h3>术式</h3>'+entriesFor('spells')+'</div>'+
