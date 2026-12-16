@@ -28855,6 +28855,169 @@ function placedObject(owner,kind,x,y,z,a,options={}){
 }
 
 
+// ---- 16-darkroom.js ----
+// Iconic sounds from the twenty negatives. Each room has its own acoustic
+// perspective, but the scene can still be recognised with the journal closed.
+const plateSounds=[
+ '机械快门 · 四次曝光','雨滴 · 钥匙落地','幕布拖地 · 迟到的掌声','三声叩门 · 雪风',
+ '棘轮空转 · 断辐','隔墙脚步 · 门缝下的信','熔炉 · 淬灭的白汽','占线 · 听筒里的呼吸',
+ '继电器 · 机械臂回零','五面晶体 · 折返的泛音','热封机 · 塑膜收缩','水下走针 · 倒流',
+ '铅笔划过 · 橡皮擦','星点逐颗熄灭','滴管 · 培养皿','餐铃 · 地底应答',
+ '心音 · 推床远去','干咳 · 门闩落下','阵雨 · 湿睫闭合','校园钟 · 第一排拖椅'
+];
+let lastPlate;
+const plateReply=['短促的三声叩击','湿脚步走远','锁舌回弹','墙内的一口气','金属落地','纸张被撕开','玻璃背面有人划写','低处的双重心跳'];
+function reflectedRoom(owner){
+ const m=/(\d+)-(\d+)$/.exec(owner);
+ return m?(+m[2]+3*floor(+m[2]/100)+5*Number(m[1])+owner.charCodeAt(0))%8:0
+}
+function platePrint(i,owner='',mode='full',lag=0){
+ if(!plateSounds[i]||!audio||!bus||!noiseBuffer||!save.sound)return;
+ const ctx=audio,now=ctx.currentTime,cut=mode==='hint',ringOnly=mode==='bell';
+ if(lastPlate&&lastPlate.g.context===ctx&&lastPlate.end>now){
+  if(lastPlate.key===owner+i+mode&&now-lastPlate.at<.29)return;
+  const g=lastPlate.g.gain;g.cancelScheduledValues(now);g.setTargetAtTime(0,now,.017);
+  for(const o of lastPlate.os)try{o.stop(now+.078)}catch{}
+ }
+ let h=971+919*i;
+ for(const c of owner)h=Math.imul(h,31)+c.charCodeAt(0)|0;
+ const rand=rng(h),rate=.92+.16*rand(),pitch=.944+.112*rand(),side=rand()>.5?1:-1,offset=(rand()-.5)*.48;
+ const gain=ctx.createGain(),pipe=acousticPipe(),at=now+.015+lag;
+ gain.gain.value=cut?.54:.94;gain.connect(bus);if(pipe)gain.connect(pipe.room);
+ const mixout=lastPlate={g:gain,os:[],at:now,end:now,key:owner+i+mode};
+ // Real-time Foley. A partial fragment is audible from an unpaired mirror.
+ function layer(t,f,end,d,v,x=0,shape=0,rise=.007){
+  if(cut&&t>.71)return;
+  const start=at+(t+incidence)*rate,len=d*rate,attack=min(len*.51,rise*rate);
+  const o=shape>0?ctx.createBufferSource():ctx.createOscillator();
+  let src=o;
+  if(shape>0){
+   o.buffer=noiseBuffer;o.loop=true;src=ctx.createBiquadFilter();src.type='bandpass';src.Q.value=shape;o.connect(src)
+  }else o.type=shape===-1?'triangle':'sine';
+  src.frequency.setValueAtTime(f*pitch,start);src.frequency.exponentialRampToValueAtTime(end*pitch,start+len);
+  const env=ctx.createGain(),pan=ctx.createStereoPanner();
+  pan.pan.value=clamp(x*side+offset,-.94,.94);
+  const a=env.gain;
+  a.setValueAtTime(.0001,start);a.linearRampToValueAtTime(v,start+attack);
+  a.exponentialRampToValueAtTime(v*.32,start+attack+(len-attack)*.32);
+  a.exponentialRampToValueAtTime(.0001,start+len);
+  src.connect(env).connect(pan).connect(gain);
+  if(shape>0)o.start(start,rand()*2.75);else o.start(start);
+  o.stop(start+len+.01);mixout.os.push(o);mixout.end=max(mixout.end,start+len)
+ }
+ const tap=(t,f,x=0,v=.124,d=.14)=>{layer(t,f*1.76,f*.66,d,v,x,-1,.003);layer(t,f*6,f*2.1,d*.71,v*1.93,x,1.04,.002)};
+ const glass=(t,f,x=0,v=.11,d=1.27)=>{for(let [j,k] of [1,2.386,3.96].entries())layer(t+j*.005,f*k,f*k*.992,d/(1+j*.57),v/(1+j*1.4),x,0,.005)};
+ const hiss=(t,f,end,d,v=.23,x=0,rise=.034)=>layer(t,f,end,d,v,x,.91,rise);
+ const drip=(t,x,f=478)=>layer(t,f,f*2.376,.145,.108,x,0,.004);
+ const breath=(t,x)=>{hiss(t,341,983,.85,.304,x,.281);hiss(t+.73,824,195,1.02,.223,x,.129)};
+ let incidence=0;
+ if(owner&&!ringOnly){
+  const n=reflectedRoom(owner),x=-.68+offset;
+  if(n===0)for(let t of [0,.122,.349])tap(t,146,x,.157,.19);
+  if(n===1)for(let j=0;j<3;j++){tap(.312*j,93,.52*j-.72,.164-j*.036,.218);hiss(j*.312+.04,741,1211,.184,.235-j*.044,.48*j-.62)}
+  if(n===2){hiss(0,1180,188,.244,.41,x);tap(.106,369,x,.127,.084);tap(.268,193,x,.17,.22)}
+  if(n===3)breath(0,.59);
+  if(n===4){glass(0,951,.41,.121,.78);glass(.191,1358,-.46,.069,.51);tap(.253,136,.27,.117)}
+  if(n===5)for(let j=0;j<7;j++)hiss(.046*j,2631,980,.141,.312,x+.17*j,.007);
+  if(n===6){layer(0,701,1814,.238,.066,x,-1,.066);layer(.104,1368,628,.51,.071,.38,-1,.121)}
+  if(n===7)for(let t of [0,.176,.594])tap(t,91,x,.171,.236);
+  incidence=[.528,.709,.438,.682,.512,.469,.522,.73][n]
+ }
+ if(ringOnly){
+  const f=[284,407,221,142,327,198,123,437,167,581,269,148,482,604,512,347,154,237,383,302][i];
+  tap(0,185,.15,.087);glass(.021,f,0,.111,.96);
+  if(i%3===1)glass(.252,f*1.507,.42,.068,.72);
+  else if(i%3===2)tap(.19,f*.44,-.34,.103);
+  return
+ }
+ switch(i){
+ case 0:
+  for(const [j,t] of [0,.51,1.094,2.166].entries()){
+   const x=j*.39-.61;tap(t,362,x,.159,.069);hiss(t+.026,4510,1090,.112,.208,x,.003);
+   tap(t+.095,173,x,.143,.085);layer(t+.139,158,462,.284,.061,x,-1,.034)
+  }
+  break;
+ case 1:
+  for(let j=0;j<13;j++)drip(j*.187+rand()*.14,rand()*1.53-.73,456+rand()*217);
+  for(let j=0;j<3;j++)glass(.66+j*.063,1401+j*373,-.33,.061,.544);
+  tap(1.772,118,.4,.18,.53);break;
+ case 2:
+  hiss(0,372,1084,1.25,.331,-.59,.241);
+  for(let j=0;j<13;j++)hiss(.608+j*.094+rand()*.088,1645,602,.15,.236,rand()*1.56-.78,.002);
+  tap(2.44,239,0,.12,.13);hiss(2.469,1402,412,.244,.36,0,.004);break;
+ case 3:
+  hiss(0,522,202,3,.282,.17,.348);
+  for(let t of [0,.324,.621])tap(t,111,-.44,.19,.32);
+  breath(1.55,.52);break;
+ case 4:
+  for(let j=0;j<14;j++)tap(j*.053+j*j*.0064,894-j*19,j*.11-.7,.091,.056);
+  layer(0,341,61,2.01,.073,-.07,-1,.18);glass(2.064,898,.65,.117,.778);break;
+ case 5:
+  for(let j=0;j<4;j++)tap(j*.376,78,-.82+j*.42,.082+j*.023,.291);
+  hiss(1.55,2308,804,.726,.227,.427,.142);hiss(2.044,1207,153,.47,.336,-.41,.088);break;
+ case 6:
+  layer(0,82,39,2.88,.139,.19,-1,.341);hiss(0,188,219,2.275,.291,-.39,.46);
+  tap(.291,153,.18,.16,.339);hiss(.43,5400,1304,1.82,.319,.11,.157);breath(1.84,-.55);break;
+ case 7:
+  for(let t of [0,.703,1.406])for(let f of [444,483])layer(t,f,f,.406,.079,-.294,0,.018);
+  breath(1.654,.52);break;
+ case 8:
+  tap(0,494,-.57);tap(.088,228,-.46);
+  for(let j=0;j<3;j++){let t=.24+j*.731;layer(t,792-j*91,83,.595,.089,-.52+j*.53,-1,.158);tap(t+.443,124,.23,.168,.18)}
+  break;
+ case 9:
+  for(let [j,f] of [672,1011,1279,846,508].entries())glass(j*.293,f,j*.37-.72,.103,1.93);
+  layer(1.32,264,1335,1.383,.086,-.18,0,.579);break;
+ case 10:
+  tap(0,108,-.39,.152,.37);layer(.199,214,284,1.267,.093,.02,-1,.135);hiss(.69,5048,1740,1.56,.244,.46,.249);
+  for(let j=0;j<9;j++)hiss(1.683+rand()*.687,3696,1102,.097,.167,rand()-.5,.006);
+  tap(2.427,163,.238,.176);break;
+ case 11:
+  for(let j=0;j<6;j++){
+   let t=j*.453,x=sin(j*1.01)*.78;
+   tap(t,j%2?241:164,x,.142,.102);layer(t+.045,247+j*62,87,.394,.075,-x,0,.141)
+  }
+  hiss(0,132,602,2.6,.275,.23,.65);break;
+ case 12:
+  for(let j=0;j<9;j++){let t=j*.154+rand()*.065;hiss(t,3721,1628,.165,.222,j*.13-.62,.027);layer(t,1532,841,.101,.022,.12,-1)}
+  for(let j=0;j<4;j++)hiss(1.734+j*.204,1664,328,.291,.317,j%2?.351:-.351,.04);break;
+ case 13:
+  for(let j=0;j<7;j++)layer(j*.296,2421*.801**j,2039*.801**j,.711,.075*(1-j*.054),sin(j*2.48)*.71,0,.178);
+  layer(.62,167,45,2.487,.116,-.36,0,.524);break;
+ case 14:
+  for(let [j,t] of [0,.62,.831,1.66,2.13].entries()){
+   drip(t,-.38+j*.18,812-j*97);glass(t+.081,982-j*54,.21,.056,.76)
+  }
+  break;
+ case 15:
+  glass(0,697,-.68,.108,1.34);glass(.223,697,-.68,.084,.861);
+  hiss(.427,338,82,1.95,.282,.21,.543);glass(1.538,174,.72,.129,1.76);glass(1.843,173,.73,.081,1.38);break;
+ case 16:
+  for(let j=0;j<3;j++){tap(.915*j,76,-.217,.167,.241);tap(.915*j+.183,63,.023,.116,.195)}
+  layer(.535,1253,622,1.014,.049,.422,-1,.31);
+  for(let j=0;j<6;j++)tap(1.432+j*.18,126,.128+j*.11,.11-j*.013,.126);break;
+ case 17:
+  for(let t of [0,.38,.652]){
+   hiss(t,810,268,.312,.326,-.336,.021);layer(t,197,87,.214,.099,-.311,-1,.015)
+  }
+  hiss(1.51,1333,352,.381,.268,.42);tap(1.788,231,.48);tap(1.888,98,.51,.199,.29);break;
+ case 18:
+  hiss(0,1644,3045,2.14,.196,.13,.47);
+  for(let j=0;j<21;j++){let t=rand()*1.639;layer(t,1283+rand()*1514,353,.09,.044,rand()*1.72-.86,1.1,.005)}
+  drip(1.862,-.07,547);hiss(2.12,2204,319,.38,.362,-.11,.04);tap(2.218,193,.024,.099,.091);break;
+ case 19:
+  glass(0,414,-.3,.116,1.54);glass(.47,554,.34,.104,1.46);
+  for(let j=0;j<4;j++){let t=1.35+j*.28;hiss(t,891,127,.522,.237,.361-j*.292);layer(t,504,149,.407,.069,.316-j*.238,-1,.058)}
+  break
+ }
+ if(owner&&!cut){
+  // The tail comes back from the other side of this particular wall.
+  const t=2.63+.14*rand();
+  for(let j=0;j<2+(h&1);j++)layer(t+j*.185,141+rand()*211,62+rand()*96,.384,.059+rand()*.044,-offset+(j-1)*.28,-1,.028)
+ }
+}
+
+
 // ---- 16-destinations.js ----
 // Stable keys belong to the save. Positions are derived from the same
 // transforms as doors, lifts and room meshes, with no pixel coordinates.
@@ -29741,11 +29904,12 @@ function echoZone(i){return i<6?['α 书院','β 书院','γ 书院','δ 书院'
 function echoFolio(){
  const rows=mirrorScript.map(([title],i)=>record().visits['ear.'+i]?btn('ear:'+i,title+'<small>'+echoZone(i)+'</small>'):'<p class="task">'+echoZone(i)+'　·　未闻</p>');
  panel('linen','A N T I P H O N　 /　 返声','镜背回音　'+echoCount()+' / '+rows.length,
- '<p class="highlight">第三次查夜时，铃舌被人换成了一只耳朵。</p><p class="muted">敲响值夜铃，击碎同一套间的借脸镜。铃在入口或内墙上，宿舍的镜子藏在盥洗室。顺序不限，每一种回声只留下两粒星砂。</p><div class="twocol scroll"><section>'+list(...rows.slice(0,10))+'</section><section>'+list(...rows.slice(10))+'</section></div>'+btn('looseNotes','翻回残页'),'wide','looseNotes')
+ '<p class="highlight">第三次查夜时，铃舌被人换成了一只耳朵。</p><p class="muted">敲响值夜铃，击碎同一套间的借脸镜。铃在入口或内墙上，宿舍的镜子藏在盥洗室。顺序不限，每一种回声只留下两粒星砂。点开已闻的篇名，可以再听一次。</p><div class="twocol scroll"><section>'+list(...rows.slice(0,10))+'</section><section>'+list(...rows.slice(10))+'</section></div>'+btn('looseNotes','翻回残页'),'wide','looseNotes')
 }
 function readEcho(i){
  const t=mirrorScript[i];if(!t||!record().visits['ear.'+i])return;
- panel('read','镜背回音　 /　'+echoZone(i),t[0],'<div class="passage">'+t[1]+'<br><br>'+t[2]+'</div>'+btn('echoFolio','收起','primary'),'reading','echoFolio')
+ platePrint(i);
+ panel('read','镜背回音　 /　'+echoZone(i),t[0],'<div class="passage">'+t[1]+'<br><br>'+t[2]+'</div><p class="muted">'+plateSounds[i]+'</p>'+btn('ear:'+i,'再听一次')+btn('echoFolio','收起','primary'),'reading','echoFolio')
 }
 function mourningPair(b,k,s,home){
  const id=roomId(b,k,s.i),four=s.bin==='college',style=home?four?b.index:b.id[0]==='F'?4:5:6+studyIndex(b,k,s);
@@ -29771,22 +29935,25 @@ function mourningPair(b,k,s,home){
   placedObject(id,'bell',0,1.229,.023,0,info)
  })
 }
-function struckBack(q){
+function struckBack(q,delay=0){
  const r=record(),v=r.visits,key='ear.'+q.style;
  if(!v['item.'+q.owner+'.mirror']||!v['item.'+q.owner+'.bell'])return false;
+ platePrint(q.style,q.owner,'full',delay);
  if(v[key])return true;
  const start=r.dust;
  r.dust=min(999,start+2);v[key]=1;
  const p=q.point.clone();p.y+=.161*bodyStep;
  sparkLight(p,0xe99a47,2.73,.829,.897);
  splinters(p,0xc8994e,35,.663);
- for(let [i,t] of [139,209,278,368].entries())chime(t,.109,.876,.313*i,'sine',t*.972);
  toast('镜背回音　·　'+mirrorScript[q.style][0]+'　　星砂 +'+(r.dust-start)+'　·　J 残页');
  return true
 }
 function mirrorFalls(q){
  for(let i=0;i<6;i++)chime(541+i*447,.09,.414,.053*i,'triangle',345+i*162);
- if(!struckBack(q))toast('玻璃背后，一只耳朵微微颤动。　·　在这间屋里寻找值夜铃')
+ if(!struckBack(q,.369)){
+  platePrint(q.style,q.owner,'hint',.358);
+  toast('玻璃背后，一只耳朵微微颤动。　·　在这间屋里寻找值夜铃')
+ }
 }
 function exchangeEcho(q){
  if(q.kind==='mirror'){
@@ -29796,16 +29963,15 @@ function exchangeEcho(q){
  const v=record().visits,learned=v['ear.'+q.style];
  if(q.striker){
   q.tap=1.84;
-  const f=117*pow(2,((q.style*5)%21)/12);
-  for(let [i,r] of [1,2.004,2.387,3.088,4.122].entries())chime(f*r,.164/(1+i*.4),1.396/(1+i*.27),.082,'sine',f*r*.991);
-  chime(f*.5,.123,.922,.421,'sine',f*.477);
+  chime(181+q.style*27,.089,.58,.047,'sine');
   q.stage=v['item.'+q.id]=1;
   sparkLight(q.point,0xb48254,1.926,.471,.367)
  }
- if(!struckBack(q)){
+ if(!struckBack(q,q.striker?.285:0)){
+  platePrint(q.style,q.owner,q.striker?'bell':'hint');
   toast(q.striker?'回声拍打着'+(q.style<6?'盥洗室的镜子。':'入口边的镜子。')+'　·　击碎借脸镜':'镜背的耳朵还在等铃声。');
   if(q.striker)for(let t of oddities)if(t.owner===q.owner&&t.kind==='mirror')sparkLight(t.point,0xa14e43,2.01,.417,1.36)
- }else if(learned)toast('「'+mirrorScript[q.style][1]+'」');
+ }else if(learned)toast('「'+mirrorScript[q.style][1]+'」　·　'+plateReply[reflectedRoom(q.owner)]);
  writeSave(true)
 }
 
