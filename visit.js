@@ -24292,6 +24292,7 @@ function meetsGuard(e,source){
 }
 function commence(e,k,aim=player.pos){
  const q=footprint(e,k,aim);e.previous=k;
+ if(q.attackKind){e.lastSurge=0;e.rushRest=[6.3,5.09,3.72,3.16,2.864][save.difficulty]}
  e.score=q;e.motion=k;e.turn++;e.wind=q.cast;e.blast=q.goal;e.radiusNow=q.reach;
  e.g.rotation.y=atan2(-q.dir.x,-q.dir.z);
  e.recoil=0;e.gap=.16;
@@ -24333,6 +24334,7 @@ function attackStep(e,dt){
   let p=drive?o.a.clone().lerp(o.b,smooth(time/o.len)):o.a;
   if(o.prop)theatreMachinery(q,o,p,time);
   if(!live)continue;
+  if(o.onBody&&!o.fired)cutPursuit(q,o);
   if(moving){
    let direction=p.clone().sub(e.g.position);direction.y=0;
    const left=direction.length();
@@ -24351,7 +24353,7 @@ function attackStep(e,dt){
    q.struck=q.age;o.hit=true;
    e.impulse=clamp(q.impulse*(small?.462:e.elite?.724:1),-7,7);
    const debuff=e.nestLost?max(.732,1-e.nestLost*.069):1;
-   const result=incoming(e,q.rate*debuff);e.impulse=null;
+   const result=incoming(e,q.rate*debuff*(o.power||1));e.impulse=null;
    if(!e.score||e.score!==q||e.hp<=0||phase==='cinema')return;
    if(result==='perfect'){
     e.cd=max(e.cd,.832);clearScore(e);return
@@ -24364,15 +24366,19 @@ function attackStep(e,dt){
    if(o.prop==='flood')waterBreak(p,lakeAt(p.x,p.z)??p.y,4.71,q.dir)
   }
  }
- if(q.age>=q.last+(e.boss||e.elite?.223:.321)){
+ if(q.age>=q.last+(e.boss&&save.difficulty>0?.131:e.boss||e.elite?.223:.321)){
   let rest=e.boss?e.secondAct?.538:.741:e.elite?.523:1.027;
   if(['smash','forge','seal','toll','cart','charge'].includes(q.k))rest+=e.elite?.147:.343;
   if(e===guardian)rest=e.turn%3?e.secondAct?.273:.324:e.secondAct?.842:.958;
   else if(q.after)rest=.588;
-  e.cd=max(e===guardian?.204:.385,rest-e.tier*.012)*(save.difficulty===0?1.39:save.difficulty===1?1.152:save.difficulty===4?.762:save.difficulty===3?.865:1);clearScore(e)
+  e.cd=max(e===guardian?.204:.385,rest-e.tier*.012)*(save.difficulty===0?1.39:save.difficulty===1?1.152:save.difficulty===4?.762:save.difficulty===3?.865:1);e.cd=followThrough(e,q,e.cd);clearScore(e)
  }
 }
 function availableAction(e,d){
+ if(e.boss){
+  const rush=rushMove(e,d);
+  if(rush)return rush
+ }
  const cycle=e.secondAct?e.second:e.cycle;
  const turn=e.id==='enlightened'&&save.flags.prima===2?cycle.length-1-e.turn%cycle.length:e.turn%cycle.length;
  let k=cycle[turn];
@@ -24390,9 +24396,10 @@ function updateFoe(e,P,dt,was){
  const d=dist(P,b),delta=P.clone().sub(b);delta.y=0;
  e.gap=max(0,e.gap-dt);e.hit=max(0,e.hit-dt);e.quiet+=dt;
  if(e.force?.lengthSq()>.0003){
-  impactFoe(e,dt);if(dist(b,e.home)>e.span+.187)b.lerp(e.home,.112)
+  impactFoe(e,dt);if(dist(b,e.home)>combatRadius(e)+.187)b.lerp(e.home,.112)
  }
  e.stride+=dt*.631;
+ if(e.boss){e.rushRest=max(0,e.rushRest-dt);e.lastSurge+=dt}
  observeStep(e,d,dt);
  if(e.id==='examiner'&&e.secondAct)benchClock(e,dt);
  let face=atan2(-delta.x,-delta.z),moved=0;
@@ -24427,11 +24434,11 @@ function updateFoe(e,P,dt,was){
   if(!was&&e.feral)streetCry(e);
   if(!was&&homeDistant(e,P))battleLine(e.boss?e.name+'　·　'+e.zone:e.elite?'精英　·　'+e.name:'游影醒来　·　中键锁定');
   const wait=nearbyPressure(e);
-  if(!wait&&d<reach*.961&&!e.cd&&e.hit<(e.boss?.206:e.elite?.171:.104)&&!shutEye(b,P)&&e.bound<=0){
+  if(!wait&&(!e.boss||e.leftArena<=.001)&&d<reach*.961&&!e.cd&&e.hit<(e.boss?.206:e.elite?.171:.104)&&!shutEye(b,P)&&e.bound<=0){
    commence(e,k,leadPosition(e,k));e.stuck=0
   }else if((wait||d>min(reach*.731,e.reach*.814))&&e.hit<(e.boss?.213:.134)&&dt>0){
    let dir=enemyBearing(e,delta.normalize(),dt,d,wait),gap=wait?999:d-e.radius-.361*bodyStep;
-   let pace=e.pace*(e.secondAct?1.224:1)*(wait?.571:1);
+   let pace=e.pace*(e.secondAct?1.224:1)*(wait?.571:1)*bossStrideRate(e,d);
    for(let other of localWar){
     if(!other.active||other===e||abs(other.g.position.y-b.y)>.824)continue;
     let dx=b.x-other.g.position.x,dz=b.z-other.g.position.z,r=dx*dx+dz*dz;
@@ -24452,14 +24459,13 @@ function updateFoe(e,P,dt,was){
 function homeDistant(e,p){return e.elite||e.boss||dist(p,e.home)>e.alert-.91}
 // A roll across the edge shouldn't erase a phase. Breaking sight or
 // retreating starts a short grace clock. Changing storey still ends combat.
-const retreatClock=3.8;
 function holdGround(e,dt,near,covered,peaceful){
  if(peaceful)return false;
  if(near&&!covered){e.leftArena=0;return true}
  if(!e.active)return false;
  if(!e.boss)return near&&e.hiddenFor<1.551;
  e.leftArena+=dt;
- return e.leftArena<retreatClock
+ return e.leftArena<retreatTime(e)
 }
 function guardianTick(step){
  const P=player.pos;
@@ -24477,7 +24483,7 @@ function guardianTick(step){
    e.g.visible=e.shade.visible=false;continue
   }
   const homeD=dist(P,h),was=e.active,aggro=e.aggravated>0;
-  const wake=aggro&&!e.boss?26.691:was?e.alert+4.471:e.alert,visible=e.boss?48:e.feral?45:e.outside?38:e.ambush?13.57:28.92;
+  const wake=e.boss?challengeRadius(e):aggro?26.691:was?e.alert+4.471:e.alert,visible=e.boss?48:e.feral?45:e.outside?38:e.ambush?13.57:28.92;
   if(homeD>visible||e.boss&&(record().defeats[e.id]||e===guardian&&save.flags.guardian)){
    if(was)resetEnemy(e);
    e.g.visible=e.shade.visible=false;continue
@@ -24492,7 +24498,7 @@ function guardianTick(step){
   const dt=step*(e.bound>0&&!e.boss?0:e.chill>0?.44:1);
   e.hiddenFor=covered?e.hiddenFor+step:0;
   const joins=!covered&&e.chorus!=null&&hearsBrood(e,step,homeD,peaceful);
-  e.active=holdGround(e,step,joins||homeD<wake&&d<wake+1.369,covered,peaceful);
+  e.active=holdGround(e,step,joins||homeD<wake&&(e.boss&&was||d<wake+1.369),covered,peaceful);
   if(e.active&&!was)guardInterval(e);
   if(!e.active&&was)resetEnemy(e);
   const faceVisible=!covered||e.active||d<2.63;
@@ -24615,8 +24621,8 @@ function residentPose(e,t,m,f,cast,slump=0){
  if(e.kindred){animateSpecies(e,t,m,f,cast,slump);return}
  if(e.feral){feralPose(e,t,m,f,cast,slump);return}
  const {head,chest,body,icon,limbs,seed,size,shade}=e;
- const swing=e.motion==='smash'||e.motion==='forge'||e.motion==='desk'||e.motion==='cart'||e.motion==='toll'||e.motion==='seal';
- const wide=e.motion==='sweep'||e.motion==='lash'||e.motion==='dance'||e.motion==='hook';
+ const swing=e.score?.attackKind==='hammer'||e.score?.attackKind==='weight'||e.motion==='smash'||e.motion==='forge'||e.motion==='desk'||e.motion==='cart'||e.motion==='toll'||e.motion==='seal';
+ const wide=e.score?.attackKind&& !swing||e.motion==='sweep'||e.motion==='lash'||e.motion==='dance'||e.motion==='hook';
  const release=e.recoil>0?1-smooth(1-e.recoil/.412):0,s=clamp(cast+release),grow=e.secondAct?1:0;
  const jump=pow(sin(clamp(e.travel??0)*PI),2);
  if(e.other){
@@ -31831,8 +31837,8 @@ function tuneWar(e){
  e.life=e.max=round(standard.life*health*growth*(trial?1.08:boss?senior?1.92:1.53:tough?1.34:1.183));
  e.power=max(1,round(standard.power*power*sqrt(growth)*(trial?1.11:boss?senior?1.45:1.34:tough?1.37:1.221)));
  e.stance=round(standard.stance*stance*sqrt(growth)*(trial?1.03:boss?senior?1.946:1.68:tough?1.56:1.31));
- e.pace=standard.pace*speed*(trial?1:boss?senior?1.53:1.36:tough?1.315:e.feral?1.09:1.181);
- e.prepare=standard.prepare*(trial?.983:boss?senior?.653:.71:tough?.731:.865)/speed;
+ e.pace=standard.pace*speed*(trial?1:boss?save.difficulty===0?1.36:senior?1.739:1.573:tough?1.315:e.feral?1.09:1.181);
+ e.prepare=standard.prepare*(trial?.983:boss?save.difficulty===0?.71:senior?.578:.62:tough?.731:.865)/speed;
  e.reward=round(standard.reward*growth*(boss?1.25:tough?1.175:1));
  e.chips=round(standard.chips*growth*(boss?1.21:tough?1.12:1));
  if(e.hp>0&&oldLife)e.hp=max(1,round(e.life*e.hp/oldLife));
@@ -35597,6 +35603,121 @@ function settleOddities(dt){
 }
 
 
+// ---- 16-onslaught.js ----
+// Enter on the old proximity trigger. Pursuit and acquiring a new target are
+// deliberately different: it must still be possible to walk past East Gate.
+const surgeGroups=[
+ ['belfry','叩门三响','回身落槌','guardian keeper sentry firstBell','hammer'],
+ ['maul','破阵踏地','拦腰再击','cook breaker gearDean machinist ferryman council self3','weight'],
+ ['foldwing','掠日','折翼横切','enlightened astronomer bow cantor self4','wing'],
+ ['lacerate','伏枝扑袭','倒钩回扯','mother colony surgeon saint vacant','briar'],
+ ['splinter','裂棱冲刺','并晶刺','prismWarden spectator proof polymer synod self1','facet'],
+ ['interdict','急划','封卷','professor editor scribe blank examiner deanF tenant lastScholar self2 self5','folio'],
+ ['rally','抢步','反向挑击','muster athlete bridges self0','lance']
+];
+const rushByBoss=new Map(),rushByName=new Map();
+for(const [k,name,tail,ids,style] of surgeGroups){
+ const t={k,name,tail,style};
+ for(const id of ids.split(' '))rushByBoss.set(id,t);
+ rushByName.set(k,t);
+}
+function combatRadius(e){
+ if(!e.boss||!e.active)return e.span;
+ return e===guardian?26.45:e.building||e.ring||e.layer<0?min(24,e.span*1.62+2.8):min(30,e.span*1.75+5.2)
+}
+function challengeRadius(e){
+ if(!e.boss||!e.active)return e.alert;
+ return max(e.alert+6.52,combatRadius(e)+max(3.93,e.reach*1.79))
+}
+const retreatTime=e=>e===guardian?11.8:e.building||e.layer<0?8.3:9.7;
+function rushMove(e,d){
+ const t=rushByBoss.get(e.id);
+ if(!t||e.rushRest>0||e.bound>0||e.hiddenFor>0||e.leftArena>.001||e.cd>0||e.change||e.stun)return;
+ const a=e.reading,hurried=a&&(a.sip>.168||a.evasion>1&&a.run<.75);
+ const far=e.reach*(hurried?1.017:e===guardian?1.168:1.296);
+ if(d<far||d>min(13.17,e.reach*4.45)||e.previous===t.k&&e.lastSurge<6)return;
+ if(!hurried&&e.turn&&d<e.reach*1.93&&e.turn%3!==1)return;
+ const p=player.pos,b=e.g.position;
+ // A passing player behind a pillar cannot trigger a blind or through-wall leap.
+ if(abs(p.y-b.y)>.964||dist(p,e.home)>combatRadius(e)+e.reach*.54||shutEye(b,p))return;
+ const probe=b.clone().lerp(p,min(1,1.64/d));
+ if(wallClip(b,probe,.764*bodyStep,e.radius*.86)<.96||inSanctum(probe))return;
+ return t.k
+}
+function pursuitFootprint(e,k,P){
+ const {name,tail,style}=rushByName.get(k);
+ const fast=style==='lance'||style==='wing',slow=style==='weight',hammer=style==='hammer',sharp=style==='facet';
+ const b=e.g.position.clone(),dir=P.clone().sub(b);dir.y=0;
+ const d=dir.length();if(d<.001)dir.set(-sin(e.g.rotation.y),0,-cos(e.g.rotation.y));dir.normalize();
+ const side=V(-dir.z,0,dir.x),end=b.clone();
+ const maxMove=min(d-max(.57*bodyStep,e.radius+.165*bodyStep),e.reach*4.42);
+ // Sample the actual floor and footprint along the whole lane. Collision is
+ // checked again as the body travels, as a door might have closed meanwhile.
+ for(let s=.145;s<=maxMove;s+=.145){
+  let x=b.clone().addScaledVector(dir,s);
+  x.y=elevation(x.x,x.z,end.y,e.layer);
+  if(!Number.isFinite(x.y)||abs(x.y-end.y)>.253||dist(x,e.home)>combatRadius(e)||!availableStep(x,e,.008)||inSanctum(x)||!validStep(x,end))break;
+  end.copy(x)
+ }
+ const qHard=save.difficulty>=3,pace=[1.29,1.14,1,.931,.877][save.difficulty];
+ const cast=max(.351,(slow?.546:hammer?.475:fast?.405:.449)*pace*(e.secondAct?.924:1));
+ const len=clamp(dist(b,end)/(fast?22.8:slow?16.5:19.9),.19,.691);
+ const q={base:b,dir,side,goal:end,cast,k,title:name,style:'assault',after:tail,reach:e.reach*4.85,width:e.radius,e,rate:.91,impulse:3.55,parts:[],age:0,last:cast+len,blink:0,attackKind:style};
+ const add=(o)=>{q.parts.push({start:0,prop:'',len:0,landed:false,next:0,...o});q.last=max(q.last,o.at+(o.len||0))};
+ add({type:'drive',a:b,b:end,w:e.radius+.26*bodyStep,at:cast,len,power:.78});
+ const hitTime=cast+len+(fast?.175:slow?.304:.222)*pace;
+ const turn=(e.turn%2?-1:1),angle=sharp?.526:fast?1.411:style==='briar'?1.932:1.158;
+ const slash=(at,yaw,w,span,n)=>add({type:'arc',a:end.clone(),b:end.clone(),at,dir:dir.clone().applyAxisAngle(up,yaw),range:span*e.reach,w,echo:true,onBody:true,power:n});
+ slash(hitTime,turn*(sharp?.13:.23),angle,sharp?1.143:slow?.984:.889,slow?1.219:1.024);
+ if(hammer||e.secondAct&&(qHard||e.turn%2===0)){
+  slash(hitTime+max(.538,(hammer?.66:slow?.784:.602)*pace),-turn*.54,hammer?1.704:.987,hammer?.998:.949,hammer?1.136:1.064)
+ }
+ return q
+}
+function cutPursuit(q,o){
+ const e=q.e,a=e.g.position.clone();
+ o.a.copy(a);o.b.copy(a).addScaledVector(o.dir,o.range);
+ // Both sweep and its particles originate on the actual body, even after
+ // interrupted displacement. No final correction towards the defender.
+ e.g.rotation.y=atan2(-o.dir.x,-o.dir.z);e.recoil=.381;e.travel=0;
+ const h=e.aimHeight*.749,c=e.light;
+ const trail=a.clone().add(V(0,h,0));
+ const forward=trail.clone().addScaledVector(o.dir,o.range*.73);
+ if(q.attackKind==='hammer'||q.attackKind==='weight'){
+  const P=forward.clone().add(V(0,-h+.106,0));
+  etch(trail.clone().add(V(0,h*.77,0)),P,.13,c,.159);
+  for(let i=0;i<6;i++){
+   const v=o.dir.clone().applyAxisAngle(up,(i-2.5)*.483);
+   const B=P.clone().addScaledVector(v,.481+.169*(i%3));B.y+=.221;
+   splitLightning(P,B,c,.029,i)
+  }
+ }else{
+  const side=V(-o.dir.z,0,o.dir.x);
+  for(let j=-1;j<=1;j+=2){
+   const u=trail.clone().addScaledVector(side,j*.37);
+   const v=forward.clone().addScaledVector(side,j*(q.attackKind==='wing'?1.08:.59));
+   u.y-=j*.356;v.y+=j*.474;
+   if(q.attackKind==='facet')splitLightning(u,v,c,.046,j+2);
+   else etch(u,v,.081,c,.207)
+  }
+ }
+}
+function bossStrideRate(e,d){
+ if(!e.boss||save.difficulty===0)return 1;
+ const pursuit=d>e.reach*1.44;
+ return pursuit?(e===guardian?1.58:1.485):1.076
+}
+function followThrough(e,q,cd){
+ if(!e.boss||save.difficulty===0)return cd;
+ // Each regular string has a visible last recovery. A committed long rush
+ // always leaves a punish window, including when the target rolled past it.
+ if(q.attackKind)return (e.secondAct?.532:.679)*[1.2,1.16,1,.92,.868][save.difficulty];
+ const last=e.turn%(e.secondAct&&save.difficulty>=3?4:3)===0;
+ const factor=last?.879:q.after?.676:.445;
+ return max(last?.416:.103,cd*factor)*(save.difficulty===1?1.096:1)
+}
+
+
 // ---- 16-packs.js ----
 // Roadside territories belong to the actual walkable graph. The original field
 // roster remains in its meadows. Stable names let a checkpoint retain deaths.
@@ -36332,7 +36453,7 @@ function tellStrike(q){
  }
 }
 function explainStrike(e){
- if(e.active&&e.leftArena>.4)return '离开战场　·　'+max(.1,retreatClock-e.leftArena).toFixed(1)+' 秒后首领复位';
+ if(e.active&&e.leftArena>.4)return (e.hiddenFor>.4?'寻找踪迹　·　':'离开战场　·　')+max(.1,retreatTime(e)-e.leftArena).toFixed(1)+' 秒后首领复位';
  if(e.stun>0)return '失衡　·　追击伤害提升';
  const q=e.score;
  if(e.change>0)return e.id==='guardian'?'第二阶段　·　磁场正在聚拢':e.nests?.length?'第二阶段　·　攻击发光支点':'第二阶段　·　留意新的节奏';
@@ -37716,7 +37837,7 @@ function incant(a){
 }
 function threat(e){
  if(!e||e.hp<=0||(e.layer??0)!==level||!enemyAwake(e))return false;
- if(e.boss&&dist(player.pos,e.home)>e.alert+(e.active?4.39:0))return false;
+ if(e.boss&&dist(player.pos,e.home)>challengeRadius(e))return false;
  return !!(e.hp>0&&!save.peace&&!inSanctum()&&(e.active||e.g.visible&&(e.layer??0)===level&&abs(player.pos.y-e.g.position.y)<2.64&&dist(player.pos,e.g.position)<27))
 }
 const chief=e=>e===guardian||!!e.boss;
@@ -38390,7 +38511,9 @@ const scores={
  void:['无字之律','blackout',2.987,1.864,1.222,1.117,5.39],
  fold:['空间对折','fold',2.844,.941,1.149,1.137,5.9]
 };
+for(const [k,{name,style}] of rushByName)scores[k]=[name,'assault',4.85,1,style==='weight'?.872:style==='hammer'?.789:.749,.89,3.91];
 function footprint(e,k,P){
+ if(rushByName.has(k))return pursuitFootprint(e,k,P);
  const [title,style,reach,width,tempo,rate,impulse]=scores[k],base=e.g.position.clone();
  const aim=P.clone().sub(base);aim.y=0;
  if(aim.lengthSq()<.001)aim.set(-sin(e.g.rotation.y),0,-cos(e.g.rotation.y));aim.normalize();
@@ -38398,7 +38521,7 @@ function footprint(e,k,P){
     r=width*(e.boss?1:e.elite?.889:.752)*(['arc','dance'].includes(style)?1:bodyStep),
     limit=e.reach*reach*(e.secondAct?1.103:1),gap=min(dist(P,base),max(.01,limit-.12)),
     goal=base.clone().addScaledVector(aim,gap);
- const cast=max(e.boss?.409:.388,e.prepare*tempo*(e.secondAct?.873:1)*strokePace(e,k));
+ const cast=max(e.boss?(save.difficulty>1?.366:.409):.388,e.prepare*tempo*(e.secondAct?.873:1)*strokePace(e,k));
  const q={base,dir:aim,side,goal,cast,k,title,style,reach:limit,width:r,e,rate,impulse,parts:[],age:0,last:cast,blink:0};
  const at=(d=0,w=0,A=goal)=>A.clone().addScaledVector(aim,d).addScaledVector(side,w);
  const clip=(a,b)=>{
@@ -39944,7 +40067,7 @@ function resetEnemy(e){
  if(e.nests||e.id==='examiner')clearNests(e);
  const lost=(e.boss||e.sealMaster)&&(record().defeats[e.id]||e===guardian&&save.flags.guardian);
  Object.assign(e,{active:false,aggravated:0,listen:0,chill:0,bound:0,mark:0,wind:0,cd:.37,hit:0,stun:0,hp:lost?0:e.life,poise:e.stance,quiet:0,fade:0,
-  stuck:0,gap:0,turn:0,reading:null,previous:'',change:0,hiddenFor:0,memoryMark:null,leftArena:0,stride:0,recoil:0,travel:0,secondAct:false,nestLost:0,motion:'',score:null,recorded:null});
+  stuck:0,gap:0,turn:0,rushRest:0,lastSurge:90,reading:null,previous:'',change:0,hiddenFor:0,memoryMark:null,leftArena:0,stride:0,recoil:0,travel:0,secondAct:false,nestLost:0,motion:'',score:null,recorded:null});
  if(e.force)e.force.setScalar(0);else e.force=V();
  e.g.scale.setScalar(e.size);e.g.rotation.set(0,e.look,0);e.g.position.copy(e.home);
  e.warning.visible=e.field.visible=e.g.visible=e.shade.visible=false
@@ -41638,7 +41761,7 @@ function walkFoe(e,delta,ignore=false){
  const p=e.g.position,start=p.clone();
  p.add(delta);separate(p,e.radius,e.layer,opponentHeight(e));
  const h=elevation(p.x,p.z,p.y,e.layer),deltaH=h-start.y;
- if(!validStep(p,start)||abs(deltaH)>.412||dist(p,e.home)>e.span||e.building&&!(e.storey===-1?inCellarFoot:boundsB)(estate.get(e.building),p.x,p.z,-e.radius*.54)||
+ if(!validStep(p,start)||abs(deltaH)>.412||dist(p,e.home)>combatRadius(e)||e.building&&!(e.storey===-1?inCellarFoot:boundsB)(estate.get(e.building),p.x,p.z,-e.radius*.54)||
    e.ring&&arcSpaceAt(p)!==e.ring||inSanctum(p)||!ignore&&dist(p,player.pos)<e.radius+.273*bodyStep&&dist(p,player.pos)<dist(start,player.pos)){
   p.copy(start);return 0
  }
@@ -48868,7 +48991,7 @@ function loop(now){
 
 // ---- visit.js ----
 // Built exclusively for the two guest chapters. No access to the campaign's save area.
-const tourIds=['yunqi','ash','tower'];
+const tourIds=['yunqi','ash','tower','senior'];
 let tourId=tourIds.includes(new URLSearchParams(location.search).get('area'))?new URLSearchParams(location.search).get('area'):'yunqi',tourActive=false;
 const tourCache=(()=>{
  const store=new Map();
@@ -48890,12 +49013,12 @@ const tourCache=(()=>{
   ok:()=>persistent
  }
 })();
-const tourNames={yunqi:'云栖旧校',ash:'灰烬后的云谷',tower:'协议启动前'};
+const tourNames={yunqi:'云栖旧校',ash:'灰烬后的云谷',tower:'协议启动前',senior:'东门切磋'};
 function tourTitle(){
- const ash=tourId==='ash',tower=tourId==='tower',other=ash?'yunqi':'ash';
+ const ash=tourId==='ash',tower=tourId==='tower',senior=tourId==='senior',other=ash||senior?'yunqi':'ash';
  $('trialName').textContent=tourNames[tourId];
- $('trialEnglish').textContent=ash?'YUNGU　 /　 AFTER THE ASHES':tower?'YUNGU　 /　 BEFORE THE FLASH':'YUNQI　 /　 THE FIRST QUESTION';
- $('trialLead').innerHTML=ash?'灰落在报到簿上。<br>七一八，一前一后，有两声答到。':tower?'最后一张否决票在你手里。<br>十二秒后，钟声还会来吗？':'那个人还没有出生。<br>底片上的他，已经在问第一句话。';
+ $('trialEnglish').textContent=senior?'EAST GATE　 /　 THE LAST ROLL CALL':ash?'YUNGU　 /　 AFTER THE ASHES':tower?'YUNGU　 /　 BEFORE THE FLASH':'YUNQI　 /　 THE FIRST QUESTION';
+ $('trialLead').innerHTML=senior?'书院东门 · 49 级本科生 · 蚀日余生<br>短按 Shift 翻滚。右键格挡，中键锁定。':ash?'灰落在报到簿上。<br>七一八，一前一后，有两声答到。':tower?'最后一张否决票在你手里。<br>十二秒后，钟声还会来吗？':'那个人还没有出生。<br>底片上的他，已经在问第一句话。';
  $('begin').textContent=(tourCache.any(tourId)?'继续　':'进入　')+tourNames[tourId]+'　›';
  $('otherTrip').dataset.cmd='trip:'+other;
  $('otherTrip').textContent=(tourCache.any(other)?'继续　':'进入　')+tourNames[other];
@@ -48904,6 +49027,15 @@ function freshTour(id){
  const ash=id==='ash',start=id==='tower';
  const a=Object.assign(newGame(),{born:true,difficulty:1,home:ash?'H1-fire':start?'sky':'qiSouth',confirmExit:false});
  const f=a.flags,r=a.rpg;
+ if(id==='senior'){
+  a.home='eastArrival';a.difficulty=2;
+  Object.assign(f,{firstScreened:1,enrolled:1,induction:2});
+  a.fires.eastArrival=a.fires.south=true;r.visits['fire.eastArrival']=1;
+  r.stats=[23,13,19,23,17,13,10];r.lvl=49;
+  r.arms=[0,1,2,6,7,12];r.spells=[0,1,2];r.spell=0;r.spare=2;
+  for(const k of Object.keys(glimpses))r.history[k]=2;
+  return restoreRecord(a)
+ }
  Object.assign(f,{guardian:1,council:1,firstScreened:1,enrolled:1,induction:2,warrant:1,waiter:1,pillow:1,roommate:1,reunited:1,passengers:1,repair:1,sluiceOpen:1,machineVoice:1,machine:2,discrepancy:1,lin:1,care:1,doctor:1,xu:1,treeEnd:1});
  if(!start)Object.assign(f,{protocol:1,rollcall:1});
  if(ash)Object.assign(f,{ash:1,metPrime:1,testimony1:1,testimony2:1,testimony3:1,testimony4:1,prima:1});
@@ -48943,7 +49075,7 @@ function visitTrip(id,reset=false){
 function tourCodes(){
  const f=save.flags;
  const list=[];
- if(!f.protocol)list.push('terminal');
+ if(!f.protocol&&tourId!=='senior')list.push('terminal');
  if(f.protocol)list.push('prime','biology','copper','clinic','cosmos','conference','homeward','names','evacuee','meetAgain','pilgrims','beyond','oldClock','truer');
  if(f.ash)list.push('falling','forgeGuest','steward','verdict','promise','dissent','law','endorse','chorus','pilgrim','mirrorDoor','unwrite','archiveValve','riftE5','rootMouth','rootGate','qGate');
  return list.filter(id=>{const p=markerFor(id);return p&&pointAwake(p)})
@@ -48956,7 +49088,7 @@ function tourPanel(note=''){
  const names={prime:'南门 · 原初抄写者',conference:'Q5 · 第一次启示',biology:'Q1 北 1F · 十三株兰花',copper:'Q2 南 2F · 失灵的电报',clinic:'Q3 北 3F · 无名病历',cosmos:'Q4 南 4F · 负片上的月亮',homeward:'南门 · 返程站台',evacuee:'Q6 · 阿栖',pilgrims:'北门 · 点名台',names:'Q8 · 名册',beyond:'西庭 · 校车',oldClock:'Q10 · 封存的初稿',truer:'Q9 · 验光台',falling:'H1 · 灰烬校徽',forgeGuest:'H5 · 余火渡口',steward:'A1 四层 · 追忆交易',verdict:'A1 三层 · 审议庭',endorse:'E12 七层 · 共同署名',chorus:'U3 · 无字信徒',pilgrim:'U4 · 深井抄本',mirrorDoor:'U4 · 众我之战',qGate:'塔顶 · 破碎日冕'};
  const back=phase==='pause'?'pause':'resume';
  panel('tour','T H E　 L A S T　 C H A P T E R S','终章试游　·　'+tourNames[tourId],
- '<p class="highlight">'+(note||mainTrace()[2])+'</p><div class="tourBtns">'+btn('resume','继续探索','primary')+btn('tourPeace',save.peace?'开启战斗':'切换至观光')+tourIds.filter(k=>k!==tourId).map(k=>btn('trip:'+k,(tourCache.any(k)?'继续 · ':'进入 · ')+tourNames[k])).join('')+btn('tourAsk','重置本章')+'</div>'+
+ '<p class="highlight">'+(note||(tourId==='senior'?'从旧迎新处走向东门中间的书院学长。战败可重试，取胜后按 K 重置切磋。':mainTrace()[2]))+'</p><div class="tourBtns">'+btn('resume','继续探索','primary')+btn('tourPeace',save.peace?'开启战斗':'切换至观光')+tourIds.filter(k=>k!==tourId).map(k=>btn('trip:'+k,(tourCache.any(k)?'继续 · ':'进入 · ')+tourNames[k])).join('')+btn('tourAsk','重置本章')+'</div>'+
  '<p class="tourNote">当前为'+(save.peace?'观光模式，挑战首领前需开启战斗。':'战斗模式。')+'选择地点可移至交互点附近，剧情条件照常生效。按 E 交互，M 校图，J 手记。'+(tourCache.ok()?'各章分别暂存于此标签页。':'浏览器未开放会话存储，刷新后进度将丢失。')+'</p><div class="tourPins">'+tourCodes().map(id=>btn('tourHop:'+id,names[id]||markerFor(id).title)).join('')+'</div>'+
  '<div class="tourBtns"><input aria-label="反馈定位" id="tourLocation" readonly>'+btn('tourCopy','复制反馈位置')+'</div>'+read,'wide',back);
  $('tourLocation').value=where
