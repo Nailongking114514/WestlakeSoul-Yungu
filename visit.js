@@ -14914,6 +14914,7 @@ function circularIndex(H,k){
 // ---- 08-public.js ----
 function libraryRoom(b,k,H){
  const t=tierSpec(b,k),w=t.w,d=t.d;
+ const rngRoom=random;random=rng(77352+181*k);librarySinew(b,k,H,t);random=rngRoom;
  if(k===0)return libraryThreshold(t,H);
  if(k===5)return scriptorium(t,H);
  if(k===6)return archiveCrypt(t,H);
@@ -15028,6 +15029,458 @@ function lowerRooms(b,H){
 }
 
 
+// ---- 08-pulse.js ----
+// E12. The catalogue is part of the occupied floor, including its moving
+// occluders. Dropping a floor detaches its lamps, loose folios and collisions.
+const folioBearing=i=>.077+TAU*i/3;
+function paperHinge(x,y,z,scale,spin,id,n=2){
+ const a=joint(target);a.position.copy(xyz(x,y,z));a.rotation.y=spin+angle;
+ for(let i=0;i<n;i++){
+  let o=part(a,rivenPage(i%4),0,0,0,scale,scale,scale,i%2?0xb39259:0xe9d3a4,55);
+  roomBatch.codex.leaves.push({id,o,i,phase:rd(.81,5.6),s:scale})
+ }
+}
+function readerVein(x,y,z,S=1){
+ // Organ made from copper clasps, curled vellum and tendon-like thread.
+ const cx=joint(target);cx.position.copy(xyz(x,y,z));cx.rotation.y=angle;
+ for(let sign of [-1,1]){
+  shape(cx,sign*.137,.032,-.04,.284,.371,.309,0x6c1819,51,0,0,sign*.372,2);
+  shape(cx,sign*.129,.027,.098,.189,.263,.197,0xbe4431,51,0,0,sign*.397,2);
+  for(let j=0;j<10;j++){
+   const o=part(cx,rivenPage(j%4),.162*sign,.033,0,.413,.52,.422,j%3===0?0x752a1c:j%2?0xe2c192:0xa37349,55);
+   o.rotation.set(.09*j,sign===1?.21:PI-.21,-.793+.213*j)
+  }
+ }
+ for(let i=0;i<6;i++){
+  let u=.18+i*.034;
+  part(cx,hoop(.039,38),0,-.293+i*.116,.024,u,u,u,i%3?oldBell:0xff7d39,i%3?29:9,PI/2,.33,i*.218)
+ }
+ shape(cx,0,.035,.289,.048,.176,.039,0xffbc50,'lit');
+ mergeRigid(cx);cx.scale.setScalar(S);
+ roomBatch.codex.hearts.push({o:cx,S,y:cx.position.y,q:x+z});
+ glow(x,y,z+.337*S,2.36*S,0xfa5829,.55)
+}
+function breathingNave(x,z,H,length,width,salt){
+ // A rib vault made of former bookcases. No collision across the head path.
+ frame(x,z,0,()=>{
+  const n=length>12?11:6;
+  for(let j=0;j<n;j++){
+   const v=j/(n-1),Z=length*(v-.5),W=width*(.58+.42*sin(PI*v)),c=.674*sin(v*7+salt);
+   const crest=H-.426-.308*sin(v*5.13);
+   box(c,crest,Z,.967,.355,length/n*1.13,0x381e19,7,-.186*cos(v*7+salt),.038,-.13);
+   if(j%2)ring(c,crest-.019,Z,.533,.079,oldBell,29,0);
+   for(let sign of [-1,1]){
+    let A=[c,crest,Z];
+    const B=[sign*W+c,2.29+.289*sin(j+sign),Z+.171*sign];
+    for(let u=1;u<=7;u++){
+     const a=u*1.51/7,F=[c+sign*W*sin(a),mix(B[1],crest,cos(a)),Z+.359*sin(a*2+v*3)*sign-.206*u/7];
+     line(A,F,.238,.262,bookOil,7);
+     const D=p=>[p[0],p[1]-.144,p[2]+.041];
+     line(D(A),D(F),.143,.039,u%3?0xd3ae77:0xcc773f,u%3?13:29);
+     if(u!==7)for(let m=0;m<3;m++){
+      let l=.094+.243*(.5+.5*sin(u*12.033+j*7.719+m));
+      const a1=(m+.5)/3;
+      const scale=clamp(W*.085,.171,.354);
+      box(mix(A[0],F[0],a1),mix(A[1],F[1],a1)-.14-l*.5,mix(A[2],F[2],a1),scale,l,.409,
+          m===1?0x7f4428:j%3?0x9c714b:0x573632,13,.176,.041,-a*sign*.778)
+     }
+     A=F
+    }
+    if(j%2===0){
+     for(let m=0;m<3;m++){
+      lifeline([c+sign*.31,crest-.08,Z+.165*m],[sign*W+c,B[1]+m*.22,Z+.367],.061-m*.012,12,m%2?0x391721:0x79221a,1.167+.163*m,j*3+m)
+     }
+     for(let m=0;m<4;m++)quill(A[0]+sign*m*.108,A[1]-.143+.136*m,A[2],.131,rd(.463,.86),.077,m===2?oldBell:0xc7a47c,sign*.287,PI,.061,0,m===2?29:13);
+     if(j>0&&j<n-1)fallLight([B[0],B[1]+.19,Z],[B[0]-.693*sign,.13,Z+.716],.049,.896,j%3?0xe79f47:0xeaa971,.148)
+    }
+    if(j<n-1){
+     catenary([B[0],B[1]+.23,Z],[B[0]+.31,B[1]+.63,Z+length/(n-1)],.46,.036,0x2d1514,10,51);
+     for(let h=0;h<5;h++)relief(B[0]-.11*sign,B[1]+.09*cos(h),Z+h*.22,.286,.31,.35,0xb99768,55,rivenPage(h%4),1.42,.17+h*.143,1.093+h*.189)
+    }
+   }
+  }
+  trace(.137,.238,width*.88,length*.79,.11,50,0x411a17);
+  for(let i=0;i<3;i++)haul(rd(-width*.58,width*.5),-length*.45,rd(-width*.3,width*.5),length*.45,.118+i*.051)
+ })
+}
+function bookLung(H){
+ breathingNave(0,14,H,16.226,5.59,1);
+ frame(0,16.426,0,()=>{
+  const Y=H-1.762;
+  for(let a=0;a<3;a++){
+   const r=1.056+.277*a;
+   ring(0,Y,0,r,.043,a===1?0xad501e:oldBell,29,.033,.116*a,-.23,70);
+   ring(0,Y,.03,r-.074,.013,0xff9d45,9,.033,.116*a,-.23,70);
+   for(let j=0;j<29;j++){
+    let f=TAU*j/29+a*.12;
+    box(sin(f)*r,Y+cos(f)*r,.13,.073,.197,.144,0x95653a,29,.1,.128,-f)
+   }
+  }
+  readerVein(0,Y,.214,1.762);
+  for(let sign of [-1,1]){
+   for(let j=0;j<13;j++){
+    let x=sign*(2.38+.163*j),y=H-1.786+.973*sin(j*.314),z=-.229-j*.225;
+    lifeline([x,y,z],[sign*.449,Y+.319*cos(j),.026],.029+.013*sin(j),9,j%3?0x802219:0xa64b23,.23+.051*j,j);
+    relief(x,y,z,1.06,1.32,.614,j%2?0xad8351:0xd8ae77,55,rivenPage(j%4),sign<0?PI:0,.478,.556-.083*j);
+    quill(x,y,z,.142,.961,.141,0x2a1b15,sign*(-.73+j*.114),PI*.65,0)
+   }
+   for(let i=0;i<5;i++){
+    let a=[sign*(1.199+i*.188),H-.676-i*.229,-.091*i],b=[sign*(3.552+.26*i),.106,-2.57-i*.676];
+    catenary(a,b,.264,.021,i%2?0x872220:0xbb8b53,19,51);
+    oval(...b,.143,.141,.17,0x642222,51)
+   }
+  }
+  fallLight([.381,Y+.341,1.027],[0,.149,1.427],.196,2.394,0xff8f39,.342);
+  driftLeaves(.07,1.45,.83,2.58,2.539,38,true);spatter(1.36,.31,.29,1.28)
+ });
+ for(let j=0;j<4;j++)for(let s of [-1,1]){
+  const z=3.7-8.83*j;
+  frame(s*5.755,z,-s*PI/2,()=>{
+   studyColumn(0,0,H-.134,.251,oldBell,true);
+   for(let l=0;l<3;l++)catenary([.046,H-.185,0],[3.362-l*.21,H*.546-l*.29,-3.572],.452+l*.213,.027,0x65291a,12,51);
+   rent(.05,H-.392,.297,.973,2.613,0x56201b,j+6,0,-.11);
+   waxCluster(0,.297,4,.059,.859,0xfc9b48)
+  })
+ }
+ for(let j=0;j<4;j++){
+  let z=16-j*11.89;
+  frame(-32.5,z,PI/2+.104*sin(j),()=>{
+   if(j===1||j===2)sealedStacks(0,0,.142,7.124,H-.71,7,15,.261);
+   else{readingDesk(0,0,5.834,true,-1,j);chairOfOak(-1.433,1.21,.4,0x413432)}
+   tornCeiling(-1.74,.367,H,2.556,.421);
+   glow(.1,1.384,.512,3.818,j%2?0xe9ad69:0x6fa5ab,.527);
+   scattered(.164,1.537,4.671,1.741,10)
+  })
+ }
+}
+
+// A hit against a case, a strike against the caster and walking around the
+// end of a case are independent. Sweeps reserve their whole spatial index.
+function walkingShelf(x,z,a,w,h,reach,dir,opts){
+ frame(x,z,a,()=>{
+  const rail=joint(target),s=roomBatch;
+  const b={...rect(0,0,w+2*reach,opts.folio!=null?3.45:.855),lo:groundY+.033,hi:groundY+h,flag:'stack',area:target,scope};
+  indexBlock(b);b.w=w/2;
+  inLayer(rail,()=>{
+   if(opts.folio!=null)for(let s of [-1,1]){
+    const y=h-.17;
+    box(0,y/2,s*1.062,.839,y,1.321,bookOil,7);
+    for(let q=0;q<6;q++){
+     let Y=.187+q*.489;
+     box(0,Y,1.045*s,.939,.046,1.342,0x795336,7);
+     for(let j=0;j<9;j++)box(.167,Y+.211,s*(.501+.14*j),.551,.314+.072*sin(j*q+.9),.106,bindCloth[(q+j)%10],13,.069,.01);
+     box(.493,Y+.017,s*1.051,.046,.041,1.394,q%2?0xf5c66f:oldBell,q%2?9:29)
+    }
+    lifeline([.455,.18,1.663*s],[.583,y,.381*s],.087,13,0x8a1d17,.24,s)
+   }
+   for(let j=0;j<6;j++){
+    let y=.181+j*(h-.56)*.194;
+    box(0,y,0,w,.142,.796,0x4d2c1e,7);
+    for(let sign of [-1,1])box(0,y+.027,.39*sign,w,.033,.032,oldBell,29);
+    let length=round(w/.138);
+    for(let i=0;i<length;i++){
+     const xx=(i+.5-length*.5)*(w-.123)/length;
+     const ht=(h-.5)*(.121+.051*cos(i*2.13+j));
+     box(xx,y+.059+ht*.497,0,.116,ht,.606,bindCloth[(j*3+i)%10],13,0,.033,.052*cos(i));
+     box(xx,y+.098,.31,.091,.041,.013,j%3===1?0xc59351:0xb9a074,29)
+    }
+   }
+   for(let side of [-1,1]){
+    const x=side*(w-.136)*.5;
+    box(x,h*.5,0,.135,h,.802,bookOil,7);
+    for(let f of [-1,1])box(x,h*.5,f*.416,.066,h,.069,oldBell,29);
+    for(let j=0;j<4;j++){
+     const H=.533+j*(h-.829)*.241;
+     lifeline([x,H,.451],[-x,H+.38,.446],.035,9,j%2?0x391519:0x7a1a18,.158+j*.086,j)
+    }
+   }
+   box(0,h-.133,0,w+.103,.199,.892,0x351e17,7);
+   for(let sign of [-1,1]){
+    const Y=h*.51;
+    ring(0,Y,sign*.445,.442,.049,oldBell,29,0);
+    for(let j=0;j<10;j++){
+     let a=j*TAU/10;
+     rod([0,Y,sign*.44],[sin(a)*.453,Y+cos(a)*.453,sign*.461],.021,oldBell,29);
+     quill(.472*sin(a),Y+.472*cos(a),sign*.478,.084,.21,.038,0xb4813f,-a)
+    }
+    oval(0,Y,sign*.46,.108,.186,.069,opts.vault?0x71c9b3:0xf68e42,9);
+    for(let i=0;i<6;i++)box(.297*(-2.5+i),.198,.012*sign,.12,.187,.67,coalIron,4)
+   }
+  });
+  for(let side of [-1,1]){
+   box(dir*reach*.5,.051,.224*side,w+reach,.035,.071,0x553928,29);
+   for(let j=0;j<6;j++)cyl(dir*(j-.5)*reach/5,.077,side*.221,.041,.019,oldBell,29,8)
+  }
+  const track={b,x:b.x,z:b.z,reach,rail,v:0,t:0,sign:dir,rate:1.94,previous:false,queued:0,...opts};
+  if(opts.vault&&catalogueOpen()){
+   track.v=dir*reach;b.x+=b.ca*track.v;b.z-=b.sa*track.v;
+   rail.position.set(b.ca*track.v,0,-b.sa*track.v)
+  }
+  (s.trams??=[]).push(track)
+ })
+}
+function negativeLibrary(H){
+ frame(-21.4,-20.87,0,()=>{
+  const h=H-.075;
+  for(let s of [-1,1]){
+   wall(5.655*s,h/2,0,6.532,h,.322,0x30211e,7);
+   wall(8.847*s,h/2,-6.693,.312,h,13.55,0x2d211f,7);
+   sealedStacks(5.752*s,.31,0,6.19,h-.174,8,21,.21);
+   for(let j=0;j<3;j++)sealedStacks(s*8.503,-2.71-4.14*j,-s*PI/2,3.998,h-.174,7,11,.32);
+   walkingShelf(1.19*s,0,0,2.364,3.676,2.608,s,{vault:true});
+   studyColumn(s*2.641,1.046,h-.142,.175,oldBell,false);
+   fallLight([2.651*s,h-.23,1.58],[1.297*s,.116,2.16],.158,1.298,0x84d6ae,.226);
+   glow(s*2.238,1.986,1.662,3.295,0x70c2af,.478);
+   for(let j=0;j<5;j++){
+    let z=-4.216-j*1.944;
+    let x=s*(3.742+.581*sin(j));
+    // Reflected tops, table lamps and chairs: this room indexes the ceiling.
+    box(x,H-.828,z,2.284,.207,1.2,bookOil,7,.209*sin(j));
+    for(let a of [-1,1])for(let b of [-1,1])box(x+a*.931,H-.379,z+b*.452,.11,.817,.134,0x6e492a,7);
+    for(let n=-3;n<=3;n++)box(x+n*.228,H-1.122,z,.197,.364,.451,bindCloth[n+4],13,.026,j*.181);
+    lifeline([x,H-.916,z],[x+s*.536,.138,z+.893],.039,10,0x921d17,.158,j);
+    driftLeaves(x,z,.154,1.9,2.94,8,true)
+   }
+  }
+  wall(0,h/2,-13.396,17.845,h,.274,0x2a211e,7);
+  wall(0,(H+3.68)/2,0,4.89,max(.139,H-3.68),.312,0x362019,7);
+  floorLabel(0,3.976,.23,4.914,.463,'八　·　无　借　书　人',0,target,'#cce9cb','#142822');
+  for(let i=0;i<3;i++){
+   let a=ring(0,2.067,-11.998,1.479+i*.566,.028,i%2?0x98a766:oldBell,29,0,.16*i,-.11,70);
+   for(let j=0;j<18;j++){
+    let q=j*TAU/18+i*.19,u=1.52+i*.56;
+    relief(u*sin(q),2.247+u*cos(q),-11.894-i*.044,.536,.517,.42,j%4?0xc4af86:0x957652,55,rivenPage(j%4),.073,.638,-q+.31)
+   }
+  }
+  readerVein(0,2.121,-11.606,2.013);
+  fallLight([0,3.246,-11.549],[.327,.057,-6.584],.137,2.185,0xf0bd84,.314);
+  glow(-5.55,.661,-5.429,3.168,0xffb23d,.718);
+  trace(0,-7.412,5.31,9.731,.187,50,0x561915);
+  scattered(0,-6.883,13.41,10.892,67);
+  remains(-4.83,-6.846,-.531,0x343648)
+ })
+}
+function northernStacks(k,H){
+ if(k===4)negativeLibrary(H);
+ else{
+  const off=k*2.42;
+  for(let j=0;j<5;j++){
+   let x=-36.77+j*6.935,z=-19.253+2.121*cos(j*3.12+off);
+   if(j!==2)sealedStacks(x,z,.51*sin(j*9.17+off),4.613,2.62+.76*(j%3),6,16,.226);
+   else{
+    for(let u of [-1,1]){
+     studyColumn(x+u*2.237,z,H-.226,.145,oldBell,false);
+     catenary([x+u*2.19,H-.158,z],[x,H-1.377,z+.589],.208,.026,0x3e2619)
+    }
+    floorLabel(x,H-1.441,z+.594,3.474,.531,['','Ⅱ　·　留痕','Ⅲ　·　佚名','Ⅳ　·　来日'][k]);
+    fallLight([x,H-.817,z],[x,.228,z+.261],.159,1.87,0xf4c47e,.186)
+   }
+   if((j+k)%2===1){
+    let tilt=x+.721;
+    box(tilt,1.087,z+3.031,2.611,2.172,1.422,bookOil,7,.284,.03,-.218);
+    for(let i=0;i<5;i++){
+     box(tilt,1.294+i*.227,z+3.643,2.914,.12,.557,0x87583b,7,.284,0,-.218);
+     for(let n=0;n<10;n++)box(tilt+(n-4.5)*.237,.372+i*.367,z+3.926-.063*n,.156,.305,.422,bindCloth[(i+n)%10],13,.284,.057,.62)
+    }
+    block(tilt,z+3.031,2.896,1.937,0,2.397,.284);
+    scattered(tilt,z+4.185,3.662,2.676,16)
+   }
+   let c=sin(j+off)>.36?0x71b9c1:0xe69959;
+   if(j<4)roomLamp(x+.938,z-3.326,H,c)
+  }
+  for(let i=0;i<5;i++){
+   const x=-36+6.717*i;
+   sealedStacks(x,-33.73,.082*cos(i+off),6.49,H*.81,7,22,.151*k);
+   driftLeaves(x,-32.857,1.24,1.661,2.097,12,true);
+   trace(x,-31.12,4.023,4.614,.111,i%2?48:50,i%2?0x3b2a28:0x571717);
+   if(i%2===1)ruinedLocker(x,-29.873,.236*sin(i+off),k,5)
+  }
+  breathingNave(-21.47,-25.731,H,10.341,4.06,k);
+  if(k!==2)remains(-16.97,-29.14,3.691,0x48313e)
+ }
+ // Short bays south of the circular reading room. Break every other row.
+ for(let j=0;j<4;j++){
+  const z=k<3?22.2:18.19;
+  let x=-35.612+j*8.114;
+  if((j+k)%3===1){
+   sealedStacks(x,z,PI-.24*sin(j),5.762,3.572,6,18,.23);scattered(x,z-1.243,7.443,2.676,13)
+  }else{
+   frame(x,z,.156*cos(j+k),()=>readingDesk(0,0,5.119,false,j%2?1:-1,j));
+   if(j%2)chairOfOak(x+.835,z-1.611,3.355,0x334035)
+  }
+  for(let s of [-1,1]){
+   if(j%2)lifeline([x+s*2.139,H-.079,z+1],[x,.099,z-1.223],.038,9,0x4a1517,.236,j);
+   else readingLamp(x+s*1.26,.072,z+1.104,.742,0xe7ac68,false)
+  }
+ }
+}
+function catalogueFixture(row,H){
+ const [id,k,x,z,title,kind]=row,slot=roomBatch.codex;
+ const cold=kind==='柜'||kind==='心'||id==='bench',c=cold?0x7fe0cf:0xffbd63;
+ // Thin brass tabs are the reading cue; the spot is always reachable
+ // from the atrium side of a counter. Nothing is bolted in front of a lift.
+ if(kind==='旧屏'||kind==='旧台'||kind==='旧柜'||kind==='旧展'){
+  let Y=kind==='旧屏'?2.09:1.41;
+  if(kind==='旧屏'){
+   const v=id==='atlas',a=v?-.491:1.196;
+   frame(v?4.334:-7.715,v?33.061:-11.223,a,()=>{
+    const tags=['八 层　/　无座','五 层　/　北墙','七 层　/　校样','八 层　/　遗失'];
+    const panels=tags.map((t,j)=>floorLabel(0,2.477,.263+j*.001,1.594,.414,t,0,target,j===2?'#ebc074':'#7ae6bf','#101b1c'));
+    slot.screens.push(panels);for(let o of panels)o.visible=false
+   })
+  }
+  if(id==='veto'){unbound(x,.291,z-.43,.283,.281);Y=1.036}
+  const pos=xyz(x,Y,z);
+  let tag=joint(target);tag.position.copy(pos);tag.rotation.y=angle;
+  part(tag,hoop(.073,16),0,0,0,.106,.106,.106,c,9,.054,0,0);
+  part(tag,cube(),0,-.131,0,.019,.177,.019,c,9);
+  slot.beacons.push({id,o:tag,y:pos.y});return
+ }
+ if(kind==='封')return;
+ frame(x,z-1.01,0,()=>{
+  let y=.886;
+  if(kind==='轮'){
+   y=.873;
+   cyl(0,.426,0,.199,.796,0x432921,7,16,1.18);block(0,0,.657,.681,0,1.184);
+   cyl(0,.104,0,.441,.124,deadBronze,29,16,.88);
+   box(0,.714,0,.651,.219,.586,coalIron,29);
+   const g=joint(target);g.position.copy(xyz(0,1.057,.269));g.rotation.y=angle;
+   part(g,hoop(.092,36),0,0,0,.413,.413,.413,oldBell,29);
+   for(let i=0;i<4;i++)part(g,cube(),0,0,0,.711,.043,.035,oldBell,29,0,0,.7854*i);
+   part(g,cylinder(10,.974),.299,0,.118,.069,.261,.069,bookOil,7,1.571);
+   shape(g,0,0,0,.099,.099,.096,c,9);mergeRigid(g);slot.wheel=g;
+   floorLabel(0,1.846,0,1.802,.36,'← 密 集 库 →',0,target,'#efc98d','#312015');
+   for(let s of [-1,1])rod([s*.724,H-.076,0],[s*.724,1.871,0],.013,oldBell,29);
+   glow(.23,1.471,.391,2.441,c,.647);
+   for(let s of [-1,1])for(let j=0;j<6;j++)box(.487*cos(j*.419),.071,s*(1.201+.661*j),.104,.036,.571,0x977457,29,.22*sin(j));
+   return
+  }
+  if(kind==='灯'){
+   readingDesk(0,0,3.282,true,1,1);
+   chairOfOak(-1.86,.482,1.14,0x32202a);
+   for(let i=0;i<5;i++)box(1.122+.055*cos(i*2),.919+i*.076,0,.48,.072,.369,bindCloth[(i+k)%10],13,.14*i);
+   readingLamp(-1.121,.851,.043,1.153,0xbc652b,false);
+   const light=joint(target);
+   light.position.copy(xyz(-1.121,1.267,.051));
+   shape(light,0,.076,0,.162,.247,.176,0xffeeae,9);
+   part(light,hoop(.037,48),0,.142,0,.341,.341,.341,0xe9914f,9,0,0,.124);
+   const lit=joint(target);
+   inLayer(lit,()=>{glow(-1.121,1.236,.172,4.61,0xffbc58,.921);fallLight([-1.121,1.481,.164],[.358,.094,.967],.129,1.437,0xffb960,.237)});
+   slot.lamp={lit,light};
+   floorLabel(0,1.889,-.362,3.35,.429,['','一　／　触 摸','二　／　誊 录','三　／　归 还','请 勿 留 座'][k],0,target,'#f3ca87','#35261d');
+   for(let s of [-1,1])rod([1.472*s,H-.126,-.391],[s*1.472,1.889,-.36],.016,oldBell,29);
+   for(let i=0;i<5;i++)lifeline([-1.138,.921,.282],[-2.761+.176*i,.124,1.392],.022,7,0x4e1f17,.044,i);
+   fallLight([1.173,H-.362,-.697],[-.321,.277,.359],.058,1.277,0xeeb56e,.182)
+  }else if(kind==='柜'){
+   wall(0,1.118,0,3.226,2.162,.781,0x382824,7);
+   for(let i=-2;i<=2;i++)for(let j=0;j<6;j++){
+    let q=.399+.234*sin(i*22+j*31+k);
+    box(i*.617,.238+j*.33,q,.577,.306,.402,i%2?0x685341:0x64382b,7);
+    box(i*.617,.257+j*.33,q+.201,.279,.108,.014,0xb2965d,29);
+    rod([i*.617-.079,.183+j*.33,q+.231],[i*.617+.071,.183+j*.33,q+.229],.011,oldBell,29)
+   }
+   leak(.061,.862,.857,1.07,1.388,.01);y=2.217;
+   for(let i=0;i<7;i++)lifeline([i*.294-.821,H-.199,.131],[.119*i-.14,1.187,.766],.033,12,i%3?0x341311:0x771815,.171*i,i)
+  }else{
+   const w=kind==='台'?2.764:kind==='心'?2.831:1.674;
+   wall(0,.42,0,w,.821,.819,bookOil,7);
+   box(0,.861,0,w+.207,.064,.966,kind==='心'?deadBronze:0x916748,7,.031);
+   for(let s of [-1,1])box(s*(w*.5-.05),.476,.417,.076,.684,.072,oldBell,29);
+   if(kind==='台'){
+    chairOfOak(-1.792,.063,1.407,0x414038);deskTerminal(.802,.899,-.057,.686,.076);
+    readingLamp(-.959,.898,.086,.626,c)
+   }
+   if(kind==='心'){if(id==='loom')readerVein(0,2.437,-.26,1.948);waxCluster(.923,.148,6,.898,.718)}
+  }
+  unbound(0,y+.098,.049,.339,-.069);
+  paperHinge(0,y+.174,.056,.351,-.069,id,kind==='针'?4:2);
+  if(kind==='针'||kind==='心'){
+   for(let j=0;j<11;j++){
+    const u=(j-5)*.066;
+    rod([-.172,y+.166,.048+u],[.316,y+.186,u-.061],.013,j%3?0x261616:oldBell,51);
+    lifeline([u,y+.163,.183],[u*2+.11*cos(j),H-.256,-.924-.177*j],j%3?.015:.038,9,j%2?0x621918:0x2d1216,.31*.19*j,j)
+   }
+   spatter(.131,.221,.187,.986)
+  }
+  if(kind==='箱')for(let j=0;j<4;j++)box(-.57,y+.07+j*.062,.025,.296,.066,.312,bindCloth[j],13,.117*j);
+  glow(0,y+.426,.221,2.561,c,.418);
+  trace(.004,.586,2.51,1.367,.163,50,0x281919);
+  scattered(.085,1.276,2.691,1.36,6);
+  const o=joint(target);o.position.copy(xyz(0,y+.682,.213));o.rotation.y=angle;slot.beacons.push({id,o,y:o.position.y});
+  part(o,cube(),0,0,0,.109,.109,.018,c,9,0,0,.786);
+  part(o,hoop(.062,21),0,0,0,.147,.147,.146,oldBell,29)
+ })
+}
+const libraryBoxes=[
+ [[-33.146,6.16],[-28.816,-14.52],[18.741,19.13],[30.56,25.72]],
+ [[-27.72,16.811],[-18.364,-31.72],[8.67,-11.39],[-30.446,-10.267]],
+ [[-10.016,17.704],[-37.371,-15.424],[13.181,-20.596],[25.877,12.421]],
+ [[-7.091,15.249],[8.366,4.174],[-35.2,-27.057],[17.183,-11.371]],
+ [[-11.387,17.614],[-28.923,-30.941],[-25.261,-30.536],[8.735,-13.783]],
+ [[-27.144,-14.722],[-17.419,-6.389],[-30.634,-25.523],[6.191,-7.849]],
+ [[5.831,-30.634],[-38.391,-24.911],[-16.864,5.048],[11.751,-9.341]]
+];
+function librarySinew(b,k,H,t){
+ const scene=roomBatch.codex={leaves:[],hearts:[],beacons:[],screens:[],next:0};
+ if(!k)bookLung(H);
+ if(k>=1&&k<=4)northernStacks(k,H);
+ if(k===5){
+  breathingNave(-18.118,-21.962,H,16.34,4.491,3.147);
+  for(let j=0;j<15;j++)lifeline([-19.752+.321*j,1.436,-25.663],[-29.174+.294*j,H-.121,-13.411+1.43*cos(j)],.045,21,j%2?0x451a13:0x731319,.627,j);
+  readerVein(-8.513,2.81,-29.192,2.653);
+  driftLeaves(-8.31,-27.288,1.22,3.761,2.436,57,true)
+ }
+ if(k===6){
+  frame(-22,-19,0,()=>{
+   for(let i=0;i<3;i++){
+    const a=folioBearing(i),x=10.77*sin(a),z=10.77*cos(a);
+    // A rail runs inwards behind the golden seed, aligned with its ray.
+    walkingShelf(x,z,a+PI/2,1.076,3.349,5.244,1,{folio:i,rate:3.267});
+    for(let m=0;m<4;m++)lifeline([.47*sin(m),H-.227,.2*cos(m)],[x+.381*sin(m),H-.43,z+.267*cos(m)],.066,16,m%2?0x301611:0x711c14,.521+.136*m,m)
+   }
+  })
+ }
+ for(const row of bookHouse)if(row[1]===k)catalogueFixture(row,H);
+ for(const [j,[x,z]] of libraryBoxes[k].entries()){
+  const id='lending.'+k+'.'+j;
+  frame(x,z,k+1.71*j,()=>inHandscale(()=>{
+   placedObject(id,j===2?'chest':j%2?'urn':'cache',0,.065,0,.138*j,{seed:k*4+j,brew:(k+j*2)%10});
+   if(j===1||j===3)placedObject(id+'.box','cache',.804,.047,.12,.622,{seed:k*7+j,brew:(6+k)%10})
+  }))
+ }
+}
+function livingVolume(s,t){
+ const {leaves,hearts,screens,beacons,lamp,wheel}=s.codex,v=libFacts(),k=s.k;
+ const slow=v['shelf.lit'+k]||(!k&&libHas('pulse'))||record().defeats.editor;
+ const p=player.pos,beat=t*(slow?.87:2.48),a=.32*pow(max(0,sin(beat)),7)+.13*pow(max(0,sin(beat-.82)),9);
+ for(let h of hearts){
+  h.o.scale.setScalar(h.S*(1+.17*a));h.o.position.y=h.y+.096*sin(beat+h.q*.5);h.o.rotation.z=.074*sin(beat*.63)
+ }
+ for(let {o,id,i,phase} of leaves){
+  const frenzy=libHas('post.'+id)?1:slow?.31:1.94;
+  const theta=(t*.236*frenzy+phase+i*.177)%1;
+  o.rotation.z=.066+3.015*smooth(theta)
+ }
+ for(let z of screens)for(let [j,o] of z.entries())o.visible=(floor(t*.58)%z.length===j);
+ for(let mark of beacons){
+  mark.o.visible=!(v['read.'+mark.id]&&libHas('post.'+mark.id));
+  mark.o.position.y=mark.y+.057*sin(2.589*t+mark.y);mark.o.rotation.z=.17*sin(1.978*t)
+ }
+ if(lamp)lamp.light.visible=lamp.lit.visible=!!v['shelf.lit'+k];
+ if(wheel){
+  const mode=v['shelf.gear'+k]||0;
+  wheel.rotation.z=mode?approach(wheel.rotation.z,mode===1?-1.54:mode===2?1.54:0,.337,1):sin(t*.24)*2.657
+ }
+ if(clockTime>s.codex.next&&level===0&&phase==='play'&&abs(p.y-s.b.y[k])<2.37&&indoorNow===s.b){
+  const here=localAt(s.b,p.x,p.z);
+  s.codex.next=clockTime+3.931+.86*sin(t*.643);
+  const pan=clamp((here.x+21)*.03,-.71,.71);
+  for(let i=0;i<4;i++)disquiet(1917+i*693,1031,.214,slow?.031:.075,i*.089,pan-i*.16,.91);
+  if(!slow)for(let i=0;i<2;i++)disquiet(124-i*13,38,.579,.081,i*.244,-pan,-1,.023)
+ }
+}
+
+
 // ---- 08-returns.js ----
 // Aisles breathe out of phase until the compiler's story has been returned.
 function activeStack(build,h,d,k,sign){
@@ -15065,11 +15518,11 @@ function activeStack(build,h,d,k,sign){
  }
  (s.trams??=[]).push({b,x:b.x,z:b.z,reach,rail,v:0,t:.427*k+.491*sign,sign,previous:false,queued:0})
 }
-function advanceStack(track,dt,ordered=false){
+function advanceStack(track,dt,ordered=false,stop=null){
  const {b,x,z,rail,sign,reach}=track;
  const nextT=track.t+dt*.241;
- const u=ordered?0:sign*reach*clamp(sin(nextT)*1.612,-1,1);
- const v=track.v+clamp(u-track.v,-dt*.948,dt*.948),old=track.v;
+ const u=stop!=null?stop:ordered?0:sign*reach*clamp(sin(nextT)*1.612,-1,1);
+ const v=track.v+clamp(u-track.v,-dt*(track.rate||.948),dt*(track.rate||.948)),old=track.v;
  let moving=abs(old-v)>.00001;
  if(moving){
   const px=b.x,pz=b.z;
@@ -15101,7 +15554,13 @@ function turnCatalogue(dt){
  if(level!==0)return;
  for(let s of liveFloors.values()){
   if(!s.trams||abs(player.pos.y-s.b.y[s.k])>3.89)continue;
-  for(let track of s.trams)advanceStack(track,dt,!!record().defeats.editor)
+  const edit=spectres.get('editor'),gear=libFacts()['shelf.gear'+s.k]||0;
+  for(let track of s.trams){
+   let stop=gear===1?track.reach:gear===2?-track.reach:gear===3?0:null;
+   if(track.vault)stop=catalogueOpen()?track.sign*track.reach:0;
+   if(track.folio!=null)stop=edit?.active&&edit.hp>0&&edit.secondAct&&edit.nests?.[track.folio]?.hp>0?track.reach*(.8+.2*sin(clockTime*.9+track.folio*2)):0;
+   advanceStack(track,dt,!!record().defeats.editor,stop)
+  }
  }
 }
 function freeLeaves(H){
@@ -15120,6 +15579,7 @@ function freeLeaves(H){
 }
 function turnManuscript(t){
  for(let s of liveFloors.values()){
+  if(s.codex)livingVolume(s,t);
   if(!s.drift)continue;
   const {parent,birds}=s.drift;
   parent.visible=parent.position.distanceToSquared(cam.position)<64*64;
@@ -23743,6 +24203,7 @@ function command(str){
  if(k==='specialIssues')specialIssues();if(k==='bindIssue'&&phase==='bindings')specialIssues(Number(v));
  if(k==='silt')ashCollection(v?Number(v):0);
  if(k==='siltLeaf')rereadAsh(+v);if(k==='siltLast')lastPhotograph();
+ if(k==='libLog')libraryLog();if(k==='bookRead')catalogueRead(v);
  if(k==='echoFolio')echoFolio();if(k==='ear')readEcho(+v);
  if(k==='looseNotes')listFragments();if(k==='rubbing')linenPage(Number(v));
  if(k==='winter')offerWinter();if(k==='wakeWinter')wakeWinter();
@@ -23934,9 +24395,9 @@ function chime(freq,volume,decay=1,delay=0,kind='sine',end=0,fade=.033){
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+fade);g.gain.exponentialRampToValueAtTime(.0001,t+decay);
  o.connect(g).connect(bus);o.start(t);o.stop(t+decay+.02)
 }
-function rustle(vol,freq,duration){
+function rustle(vol,freq,duration,delay=0){
  if(!audio||!save.sound)return;
- const t=audio.currentTime,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=noiseBuffer;
+ const t=audio.currentTime+delay,s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();s.buffer=noiseBuffer;
  f.type='bandpass';f.frequency.value=freq;f.Q.value=.72;
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
  s.connect(f).connect(g).connect(bus);s.start(t,rd(0,1.7));s.stop(t+duration)
@@ -24354,7 +24815,7 @@ const wardMutations={
  '器材搬运者':'athlete','门禁审判体':'council','弃稿焚毁者':'professor','闸门搬运者':'ferryman'
 };
 function establishSpecies(e){
- if(e.ante){e.aimHeight=e.kindred.h*e.size;return}
+ if(e.ante||e.libraryKind||e.immolated){e.aimHeight=e.kindred.h*e.size;return}
  const a=mutations[e.sealMaster?chairKeys[e.signature].model:e.boss?e.id:e.elite&&!e.feral?wardMutations[e.name]:''];
  if(!a)return;
  const [type,h,r,cy,range,common]=a;
@@ -24371,7 +24832,8 @@ function* unnaturalLife(e){
  e.limbs=[];
  function bind(part,fn){part.userData.animated=true;pose.push((p)=>fn(part,p));return part}
  const a={e,k,royal,body,torso,face,skin,metal,light,trim,dna,size,bind};
- if(e.ante)yield* breathingArchive(a);
+ if(e.libraryKind)yield* archivalFauna(a);
+ else if(e.ante)yield* breathingArchive(a);
  else switch(k.type){
   case 'geode':yield* diffractionMother(a);break;
   case 'siphon':case 'ovary':case 'lichen':case 'moth':case 'briar':yield* cultivars(a);break;
@@ -25397,7 +25859,7 @@ function clearScore(e){
 // follows the committed bearing, so a side step opens their flank.
 function braced(e){
  const q=e.score;
- return e.elite&&q&&q.age<q.cast-.136&&!e.stun&&!e.bound
+ return e.elite&&q&&q.k!=='sewFlesh'&&q.age<q.cast-.136&&!e.stun&&!e.bound
 }
 function meetsGuard(e,source){
  if(!braced(e))return false;
@@ -25410,6 +25872,7 @@ function commence(e,k,aim=player.pos){
  e.score=q;e.motion=k;e.turn++;e.wind=q.cast;e.blast=q.goal;e.radiusNow=q.reach;
  e.g.rotation.y=atan2(-q.dir.x,-q.dir.z);
  e.recoil=0;e.gap=.16;
+ if(e.libraryKind)paperCry(e,q);
  if(k==='record')battleLine('墨迹将留下你的上一个位置',1.63);
  if(k==='rewrite')battleLine('重写　·　避开旧的墨迹',1.53);
  if(k==='void')battleLine('灯火将熄，听那最后一声钟',2.47);
@@ -25431,7 +25894,7 @@ function attackStep(e,dt){
  if(!q)return;
  let old=q.age;q.age+=dt;
  e.wind=max(0,q.cast-q.age);q.blink-=dt;
- if(q.blink<=0){tellStrike(q);q.blink=.061}
+ if(q.blink<=0){if(q.k!=='sewFlesh')tellStrike(q);q.blink=.061}
  if(q.age>=q.cast){
   e.field.visible=false;e.travel=0;
   e.recoil=max(0,.412-(q.age-q.cast));
@@ -25448,6 +25911,13 @@ function attackStep(e,dt){
   let p=drive?o.a.clone().lerp(o.b,smooth(time/o.len)):o.a;
   if(o.prop)theatreMachinery(q,o,p,time);
   if(!live)continue;
+  if(o.mending){
+   if(!o.landed){
+    o.landed=true;e.hp=min(e.life,e.hp+round(.21*e.life));
+    splinters(e.g.position.clone().addScaledVector(up,e.aimHeight),0xffd37c,20,.97)
+   }
+   continue
+  }
   if(o.onBody&&!o.fired)cutPursuit(q,o);
   if(moving){
    let direction=p.clone().sub(e.g.position);direction.y=0;
@@ -25489,6 +25959,7 @@ function attackStep(e,dt){
  }
 }
 function availableAction(e,d){
+ if(e.libraryKind==='stitch'&&e.hp<e.life*.65&&e.turn>0&&e.turn%4===1)return 'sewFlesh';
  if(e.ante&&(!e.boss||sightseeing()))return tideMove(e,d);
  if(e.boss){
   const rush=rushMove(e,d);
@@ -25823,6 +26294,220 @@ function residentPose(e,t,m,f,cast,slump=0){
   else if(icon==='claw')b.rotation.x=-.367+.412*sin(clockTime*2.273+i)-.822*s
  });
  function iNoise(t){return sin(t+1.21)}
+}
+
+
+// ---- 16-binders.js ----
+// They are made by the library, in the same order as a book is made.
+// No floor-wide respawn or replacement of unrelated outdoor creatures.
+const damagedBooks={
+ flock:['书页群鸦','bird','leafFlock leafFlock fan',1.394,.299,3.19,3.17,3.348,0xffbf5f],
+ slip:['索引猎犬','hound','scrabble hook scrabble',.494,.306,2.827,3.721,2.491,0xf8ddb2],
+ scaffold:['书架行刑者','tower','rackSweep weightyTome rackSweep',1.218,.418,4.322,1.527,2.478,0xffad63],
+ stitch:['装订修士','folio','bindNeedle lash bindNeedle',1.097,.296,3.588,2.012,2.521,0x7fe4c7],
+ redactor:['无名编纂者','folio','interleaf fan weightyTome bindNeedle',1.139,.351,4.184,2.213,2.882,0xffbd51]
+};
+function wakeBinding(e){
+ if(e.building!=='E12'&&e.id!=='editor'||e.reborn||e.storey<0||e.boss&&e.id!=='editor')return;
+ const key=e.id==='editor'?'redactor':Object.keys(damagedBooks).find(k=>damagedBooks[k][0]===e.name);
+ if(!key)return;
+ const [name,icon,moves,h,r,range,pace,reach,light]=damagedBooks[key];
+ Object.assign(e,{name,icon,moves,light,pace,reach,theme:'paper',libraryKind:key,feral:false,air:key==='flock',crawl:key==='slip'});
+ if(!e.boss){
+  e.size=key==='scaffold'?1.227:key==='slip'?1.043:key==='flock'?.94:1.117;e.radius=r*e.size
+ }else e.next='index interleaf burnIndex index bindNeedle';
+ e.kindred={type:key,h,r,cy:h,range,common:e.boss?'馆心':'活化书库'};
+}
+function paperCry(e,q){
+ if(e.libraryKind==='slip'||e.libraryKind==='flock'){
+  for(let i=0;i<6;i++)rustle(.031+.011*i,1649+206*i,.074+.02*i,.046*i);
+  if(e.libraryKind==='flock')disquiet(894,205,q.cast,.094,0,.31,4)
+ }else if(q.k==='sewFlesh'){
+  battleLine('装订针扎回了他自己　·　打断缝合',1.47);
+  for(let i=0;i<4;i++)chime(440+151*i,.158,.629,.31*i,'triangle',196+.629*i);
+ }else if(q.k==='rackSweep')disquiet(196,51,.674,.17,.13,.5,3);
+ else if(q.k==='burnIndex')disquiet(363,53,.894,.191,.077,.3,7)
+}
+function versoFlash(b,z){
+ const {patch,line,shard,leaf,sum}=b;
+ const {q,o,at,seam,span,R,H,D,lane,run,arc,sky,crack,king,seed,ivory,col,beat}=z;
+ const core=q.e.libraryKind,suturing=q.k==='bindNeedle',heavy=q.k==='weightyTome'||core==='scaffold';
+ let n=suturing?2:heavy?6:king?14:core==='slip'?4:7;
+ if(suturing){
+  for(let s of [-1,1]){
+   const thread=t=>seam(t,.66+.201*sin(t*12+seed)*s,.131*s*cos(t*12));
+   for(let i=0;i<13;i++)line(thread(i/13),thread((i+1)/13),.016,s===1?col:0xe05736,0,sky(i%3,s));
+   shard(thread(.667),thread(1),.055,ivory,1,sky(0,s))
+  }
+ }
+ for(let j=0;j<n;j++){
+  const u=(j+.396)/n,a=u*TAU+seed,c=cos(a),s=sin(a),h=heavy?.663:core==='slip'?.271:.98;
+  let A=run?[.281*s,.042,.31*c]:lane||arc?seam(u,.14+.164*abs(c)):at(.627*R*c,.073,.627*R*s);
+  let Q=sum(A,[.333*c,h*(1+.47*s),.31*s]);
+  const t=crack(j,c),w=heavy?.319:.13+.048*s,ink=j%3?ivory:0xe29764;
+  const side=(x,y)=>sum(A,[w*(x-.5)*2*c+.334*c*y,h*(1+.47*s)*y+.088*sin(x*PI),w*(x-.5)*2*s+.302*s*y]);
+  patch(4,4,side,ink,1,t);
+  line(A,Q,.013,col,0,t);line(side(0,.041),side(1,.041),.019,0xdd693f,3,t);
+  if(!heavy)leaf(A,Q,sum(Q,[.25*s,.238,.221*c]),.043,col,1,t,a)
+ }
+}
+function* archivalFauna(a){
+ const {e,body,torso,face,bind,light,dna}=a,which=e.libraryKind;
+ const skin=0x4e3930,iron=0x544338,gold=0xc09a58,wax=0x7c1414,bone=0xdec598,ash=0x1d1618;
+ const paper=(g,x,y,z,w,h,th=0)=>mutePage(g,x,y,z,w,h,dna()>.46?bone:0xb9996c,light,th);
+ const vein=(g,A,B,w,slack,i=0)=>fillet(g,t=>A.map((v,j)=>v*(1-t)+B[j]*t+sin(t*PI)*(j===1?-slack:.039*sin(i+4*t+j))),w,i%2?wax:0x29171a,HIDE,11,5);
+ if(which==='flock'){
+  // A red catalogue spindle inside a vortex of loose quires. It opens on the dive.
+  const core=joint(torso);
+  nodule(core,0,0,0,.172,.213,.178,wax,78,2,9);glassEye(core,.116,light,gold,1);
+  for(let i=0;i<7;i++){
+   const theta=i*2.39996,hub=joint(torso),bird=joint(hub,.317+.053*(i%4),0,0),s=i%2?1:-1;
+   bird.rotation.z=-.274;shape(bird,0,0,0,.069,.063,.15,ash,QUILT);
+   strip(bird,[0,0,-.121],[0,-.014,-.242],.038,gold,PLATE,.051);
+   for(let p of [-1,1]){
+    const wing=joint(bird,p*.034,0,0);
+    for(let j=0;j<4;j++){
+     let o=paper(wing,(.107+.024*j)*p,0,.098*j-.038,.154-j*.015,.233+j*.026,p*.183);
+     o.rotation.y=p*.831;o.rotation.x=1.283;o.rotation.z=p*(.44+j*.078)
+    }
+    bind(wing,(o,{w,c})=>{o.rotation.z=p*(.196+.745*sin(13.761*w+theta)+.38*c)})
+   }
+   vein(hub,[.073,0,0],[bird.position.x,0,.061],.008,.127,i);
+   bind(hub,(o,{w,c,r})=>{
+    o.rotation.set(.261*sin(theta+3.4*w),theta+w*(1.78+.086*i),s*.452+.281*sin(w*2.43+theta));
+    o.position.y=.168*sin(3.43*w+theta)+r*.137;o.scale.setScalar(1+.82*c-.263*r)
+   });yield
+  }
+  bind(body,(o,{w,c,r,lift})=>{o.position.y+=.114*sin(w*3.361)+.47*c-.577*r-.581*lift});
+  bind(core,(o,{w,c})=>{o.rotation.z=w;o.scale.setScalar(1+.547*c)});return
+ }
+ if(which==='slip'){
+  // Each tag retains the perforations of the missing borrower.
+  shape(torso,0,0,0,.167,.167,.422,ash,HIDE,.088,0,0,2);
+  for(let j=0;j<11;j++){
+   const y=.073+.07*sin(j*.42),z=.316-.063*j;
+   part(torso,cube(),0,y,z,.224,.097,.054,j%3?skin:gold,PLATE,.241);
+   for(let p of [-1,1]){
+    let leaf=paper(torso,.152*p,y-.049,z,.127,.222,p*.417);
+    leaf.rotation.y=p*1.091;leaf.rotation.x=-.468;
+    strip(torso,[.08*p,y+.041,z],[.071*p,y+.165,z+.126],.018,bone,HIDE,.088)
+   }
+  }
+  face.position.set(0,.035,-.408);
+  shape(face,0,0,0,.151,.157,.168,iron,PLATE,-.34,0,0,2);
+  shape(face,0,-.045,-.186,.099,.069,.157,ash,HIDE,-.154);
+  const jaw=joint(face,0,-.098,-.061);shape(jaw,0,-.041,-.111,.093,.037,.144,wax,HIDE);
+  for(let s of [-1,1]){
+   strip(face,[.076*s,.069,.016],[.144*s,.262,.113],.071,skin,HIDE,.05);
+   shape(face,s*.089,.033,-.121,.032,.017,.032,light,'lit',0,0,.266*s);
+   for(let j=0;j<6;j++)strip(j%2?jaw:face,[s*.074,j%2?-.029:-.079,-.078-.026*j],[s*.071,j%2?.034:-.144,-.108-.026*j],.014,bone,HIDE,.057)
+  }
+  bind(face,(o,{c,gait,m})=>o.rotation.x=-.178+.287*c+.057*gait*m);
+  bind(jaw,(o,{c,r,w})=>o.rotation.x=-.133-.622*c-.288*r+.069*sin(w*6));
+  fillet(torso,t=>[.19*sin(t*PI),.133-.26*sin(t*PI)+.211*t,.34+.761*t],t=>.061*(1-.853*t),iron,QUILT,18,7);
+  for(let s of [-1,1])for(let b of [-1,1]){
+   const g=joint(body,s*.142,0,b*.256);
+   shape(g,0,0,0,.084,.156,.108,skin,HIDE,.531*b);
+   let mid=[s*.037,-.223,-b*.081],end=[s*.019,-.418,b*.061];
+   strip(g,[0,0,0],mid,.072,iron,HIDE,.58);strip(g,mid,end,.046,bone,HIDE,.517);
+   shape(g,...mid,.053,.061,.064,wax,HIDE);
+   shape(g,end[0],-.443,end[2]-.028,.062,.047,.117,ash,HIDE);
+   for(let i=-1;i<=1;i++)strip(g,[end[0]+i*.031,-.441,end[2]-.08],[end[0]+i*.033,-.471,end[2]-.17],.013,gold,PLATE,.01);
+   bind(g,(o,{gait,m,sway,lift})=>{o.rotation.x=.678*gait*s*b*m+.79*b*lift;o.position.y=.066*m*max(0,s*b*sway)});
+   yield
+  }
+  return
+ }
+ const beam=which==='scaffold',monk=which==='stitch',king=which==='redactor';
+ const stand=(g,y,z,w,h,n)=>{
+  for(let s of [-1,1]){
+   part(g,cube(),s*w*.5,y,z,.031,h,.172,iron,PLATE);
+   part(g,cube(),s*w*.5,y,z-.093,.018,h,.011,gold,PLATE)
+  }
+  for(let i=0;i<=n;i++){
+   let p=y-h*.5+h*i/n;
+   part(g,cube(),0,p,z,w,.022,.181,skin,HIDE);
+   if(i===n)break;
+   for(let j=0;j<8;j++){
+    let t=(.58+.32*dna())*h/n,x=(j-3.5)*w/8;
+    part(g,cube(),x,p+t*.5,z,w*.104,t,.136,[bone,wax,iron,ash,skin][floor(dna()*5)],QUILT,.024,.054,.041*sin(i*2+j));
+    part(g,cube(),x,p+t*.703,z-.07,w*.081,.013,.012,j%3?gold:light,j%3?PLATE:'lit')
+   }
+  }
+ };
+ if(beam)stand(torso,.041,0,.609,.831,4);
+ else{
+  foldedSleeve(torso,1.36,.216,monk?0x4e261d:0x15171d,gold,.79);
+  shape(torso,0,.132,0,.276,.301,.193,ash,QUILT);
+  for(let j=0;j<19;j++){
+   let t=j*TAU/19,y=.312+.148*sin(j*1.881);
+   let p=paper(torso,.22*sin(t),y-.391,.193*cos(t),.137,.361,.193*sin(j));p.rotation.y=t;
+   vein(torso,[0,.26,-.14],[.271*sin(t),-.39,.201*cos(t)],.008,.031,j)
+  }
+ }
+ for(let s of [-1,1]){
+  const g=joint(body,.147*s,-.207,0);
+  let A=[s*.056,-.448,-.063],B=[s*.047,.263-a.k.h,.049];
+  strip(g,[0,0,0],A,.098,beam?iron:ash,beam?PLATE:QUILT,.63);strip(g,A,B,.065,skin,PLATE,.673);
+  shape(g,...A,.086,.113,.109,iron,PLATE);shape(g,B[0],B[1],B[2]-.067,.08,.058,.158,ash,HIDE);
+  bind(g,(o,{gait,m})=>o.rotation.x=s*gait*.53*m);
+  const arm=joint(torso,.305*s,.238,.011);
+  if(beam)stand(arm,-.119,0,.134,.48,2);else foldedSleeve(arm,.424,.101,ash,gold,.536);
+  const fore=joint(arm,0,-.37,0);
+  if(beam)strip(fore,[0,0,0],[0,-.304,0],.061,iron,PLATE);
+  else foldedSleeve(fore,.296,.071,skin,gold,1.13);
+  const hand=joint(fore,0,-.299,0);chalkHand(hand,s,bone,beam,light);fore.rotation.x=.538+.183*s;
+  if(s===1){
+   if(beam){
+    const post=joint(hand,0,-.074,.015);post.rotation.x=.83;stand(post,-.61,0,.274,2.01,8)
+   }else{
+    strip(hand,[0,-.085,.306],[0,-.08,-1.418],.027,gold,PLATE,.042);
+    part(hand,hoop(.116,14),0,-.088,.304,.041,.077,.066,light,PLATE);
+    vein(hand,[0,-.066,.385],[-.116,-.089,-.913],.006,.491,1)
+   }
+  }else if(!beam){
+   paper(hand,0,-.067,-.13,.284,.427,.273);
+   for(let i=-2;i<=2;i++)vein(hand,[i*.027,-.117,-.02],[i*.115,.377,-.436],.005,.197,i)
+  }
+  bind(arm,(o,{w,c,r,m,gait,e})=>{
+   const mend=e.motion==='sewFlesh'?1:0;
+   o.rotation.set(.079+.071*sin(w*1.49+s)+.147*gait*m*s+(s>0?.82:.39)*c+.59*r,-.28*s-.537*c+1.06*r+s*.761*mend,s*(.151+.378*c+.067*r)-s*.813*mend)
+  });
+  yield
+ }
+ face.position.set(0,.514,-.033);
+ if(beam){
+  stand(face,0,0,.269,.341,2);
+  for(let i=0;i<7;i++)strip(face,[.041*i-.124,.119,0],[.059*i-.188,.207+.081*cos(i*2),-.083],.017,gold,PLATE,.19)
+ }else{
+  shape(face,0,0,0,.154,.203,.159,ash,QUILT,.161,0,0,3);
+  for(let i=0;i<13;i++){
+   const r=i*.022-.135;
+   fillet(face,t=>[r+.017*sin(i+t*3),.179-.312*t,-.071-.099*sin(t*2.671)+r*r*3.04],.009,i%3?bone:gold,HIDE,13,5)
+  }
+  fillet(face,t=>[(t-.5)*.182,.011,-.174+.041*pow(2*t-1,2)],.012,light,'lit',14,5);
+  for(let i=0;i<8;i++)vein(face,[-.073,.117-.025*i,-.152],[.067,.156-.025*i,-.145],.006,.047,i)
+ }
+ bind(face,(o,{w,c})=>o.rotation.set(.046*sin(2.19*w)-c*.272,.264*sin(w*.87),.057));
+ if(king){
+  for(let s of [-1,1])for(let i=0;i<5;i++){
+   const rib=joint(torso,s*.102,.011,.131),n=i+s;
+   const Y=-.48+.267*i,L=.562+.089*i;
+   for(let j=0;j<5;j++)vein(rib,[0,.041*j,0],[L*s,Y+j*.026,.209],.016,.271-.082*i,j);
+   for(let j=0;j<6;j++)paper(rib,s*(L-.041*j),Y+.137-.074*j,.211+.017*j,.204,.299,s*.34*j);
+   const spine=joint(rib,s*L,Y,.26);spine.rotation.z=-s*(.536-.244*i);stand(spine,0,0,.09,.487,3);
+   bind(rib,(o,{w,grow,c,r})=>{
+    o.rotation.y=-s*(.923+.114*sin(w*.963+n)-.69*grow-.216*c+.317*r);
+    o.rotation.z=s*(.052*sin(w*2.39+i)+.155*c);
+    o.scale.setScalar(.721+.487*grow+.126*c)
+   });yield
+  }
+  const halo=joint(torso,0,.49,.27);aureole(halo,.431,0,.017,gold,PLATE,36,light);
+  for(let i=0;i<16;i++){
+   const t=TAU*i/16,o=paper(halo,.517*sin(t),.517*cos(t),0,.163,.224,-t);o.rotation.x=.35
+  }
+  bind(halo,(o,{w,c,grow})=>{o.rotation.z=w*(grow?.522:.137);o.scale.setScalar(.792+.345*grow+.093*c)})
+ }
 }
 
 
@@ -27494,7 +28179,7 @@ function listFragments(){
  const all=scrapsLedger(),r=record();
  const have=all.map((q,i)=>r.visits['linen.'+i]?btn('rubbing:'+i,q[0]):'').filter(Boolean);
  panel('linen','E C H O E S　 /　 值夜札记','值夜残页',
- '<p class="highlight">抄下的残页　'+have.length+' / '+all.length+'</p><p class="muted">白线装订的纸页散落在卧室、实验台、学术环的签名桌和云栖旧校。沉重的封箱可被击碎。</p>'+btn('echoFolio','镜背回音　·　'+echoCount()+' / '+mirrorScript.length)+btn('specialIssues','合订增刊　·　'+recoveryList.filter(q=>r.titles.includes(q.index)).length+' / '+recoveryList.length)+'<div class="scroll">'+list(...have)+'</div>'+btn('journal','返回手记'),'reading','journal')
+ '<p class="highlight">抄下的残页　'+have.length+' / '+all.length+'</p><p class="muted">白线装订的纸页散落在卧室、实验台、学术环的签名桌和云栖旧校。沉重的封箱可被击碎。</p>'+btn('libLog','E12　·　逾期的借书人　'+stamped()+' / 3')+btn('echoFolio','镜背回音　·　'+echoCount()+' / '+mirrorScript.length)+btn('specialIssues','合订增刊　·　'+recoveryList.filter(q=>r.titles.includes(q.index)).length+' / '+recoveryList.length)+'<div class="scroll">'+list(...have)+'</div>'+btn('journal','返回手记'),'reading','journal')
 }
 function linenPage(i,source=''){
  const page=scrapsLedger()[i],key='linen.'+i;
@@ -27954,6 +28639,13 @@ function actionPose(a){
 }
 function hurtFoe(e,from,stagger,glow,parry=false){
  if(e.hp<=0)return;
+ if(e.libraryKind&&from>0){
+  if(e.score?.k==='sewFlesh'&&e.score.age<e.score.cast){
+   clearScore(e);e.stun=.679;e.cd=.674;rustle(.26,1959,.341);battleLine('装订线断了',1.17)
+  }else if(e.libraryKind==='flock'&&e.score&&e.wind>0&&dist(e.g.position,player.pos)>2.17){
+   from*=2.42;stagger+=e.stance;rustle(.47,1576,.471)
+  }
+ }
  const broken=e.stun>0,power=round(from*(e.mark>0?1.26:1)*(broken?1.52+.012*record().stats[6]:1));
  e.hp=max(0,e.hp-power);e.hit=.201;e.quiet=0;
  e.poise=broken?0:max(0,e.poise-stagger);shove(e,stagger,parry);
@@ -29044,6 +29736,9 @@ const fellowNames=['本科生','博士生','教职工','工作人员','游客','
 const conclusions=['','失落的黎明','真理之冠','未完成的论文','灰烬远行','我即无字之律'];
 const atQi=()=>inQi(player.pos);
 function pointAwake(p){
+ if(p.library==='veto'&&!record().defeats.editor)return false;
+ if(p.id==='j16'&&!libHas('unlisted'))return false;
+ if((p.library==='vault'||p.library==='shelf')&&!catalogueOpen())return false;
  const f=save.flags;
  if(p.until&&f[p.until]||p.after&&!f[p.after])return false;
  if(f.ash&&p.office&&p.type!=='ember'&&p.id!=='steward')return false;
@@ -29134,7 +29829,7 @@ function addWaypoints(){
   let p=put('salvage'+i,title+' · '+name,q,{after:'ash',refuge:true,ward:i,tradeId:id,tale:false},style,PI);
   stalls[p.id]=stalls[id]
  }
- deskMemories(put);placePetitioners(put);
+ binderyPoints(put);deskMemories(put);placePetitioners(put);
  const f=ember('refuge','余火渡口 · 新避难地',refuge.x,refuge.z,.068);
  f.after='ash';waypoints.set(f.id,f)
 }
@@ -31608,8 +32303,8 @@ function beginSorcery(a,origin,dir,focus){
 // and a successful parry can no longer draw the whole original phrase.
 function antagonistWake(q,o,p){
  const e=q.e;
- if(!e.boss&&!e.elite&&!e.buriedBreed&&!e.ante&&!e.immolated||strikesOfLight.length>16)return;
- if((e.buriedBreed||e.ante||e.immolated)&&!e.boss&&!e.elite&&(q.fired||strikesOfLight.length>7))return;
+ if(!e.boss&&!e.elite&&!e.buriedBreed&&!e.ante&&!e.libraryKind&&!e.immolated||strikesOfLight.length>16)return;
+ if((e.buriedBreed||e.ante||e.libraryKind||e.immolated)&&!e.boss&&!e.elite&&(q.fired||strikesOfLight.length>7))return;
  let n=(e.seed*19+Object.keys(scores).indexOf(q.k)*13+e.turn*2)%347;
  const c=e.light,power=e.boss?1:.734,lane=o.type==='line'||o.type==='drive',arc=o.type==='arc';
  const delta=lane?o.b.clone().sub(o.a):arc?o.dir:q.dir;
@@ -31623,7 +32318,7 @@ function antagonistWake(q,o,p){
   const card=hostileIllumination(q,o,length,beat,base,a);
   if(card&&o.type==='drive')strikesOfLight[strikesOfLight.length-1].runner={q,o}
  }
- if(strikesOfLight.length>12||e.buriedBreed||e.ante||e.immolated)return;
+ if(strikesOfLight.length>12||e.buriedBreed||e.ante||e.libraryKind||e.immolated)return;
  if(lane){
   if(o.type==='drive')return;
   const A=o.a.clone().add(V(0,min(1.59,e.aimHeight),0)),B=o.b.clone().add(V(0,.844,0));
@@ -32218,7 +32913,7 @@ function revealInlays(e,d){
  for(let {part,range} of e.inlays)part.visible=d<range*(part.visible?1.09:.967)*e.size||duel.focus===e
 }
 function fitInlays(e){
- if(e.boss||e.ante||e.inlays||e.immolated)return;
+ if(e.boss||e.ante||e.libraryKind||e.inlays||e.immolated)return;
  const fierce=!!e.elite,splint=e.seed%4;
  if(e.kindred){fitOrgan(e);return}
  if(e.buriedBreed){forgottenSense(e);return}
@@ -33018,7 +33713,9 @@ function populateWings(row,bld,labDefs,tenants,fDorm,dorm,living){
    }else if(kind==='library'){
     for(let i=0;i<8;i++){
      const a=TAU*(i+.17*k)/8,t=tierSpec(b,k);
-     put('s'+i,t.x+sin(a)*t.w*.349,t.z+cos(a)*t.d*.346,take(i===4&&k%2?high:pool),{look:a,span:6.379,alert:6.519})
+     const def=take(i===4&&k%2?high:pool);
+     if(k>=0&&([0,1,2].includes(k)&&![3,5].includes(i)||k===6||k===4&&i>=4||i===0||i===7))continue;
+     put('s'+i,t.x+sin(a)*t.w*.349,t.z+cos(a)*t.d*.346,def,{look:a,span:6.379,alert:6.519})
     }
    }else{
     if(w>18){
@@ -34428,7 +35125,8 @@ function hostileIllumination(q,o,D,beat,point,face){
   const crack=(i,s)=>({at:.023*(i%5),from:[-.11*s,-.368,.021],to:[s*.631,-.221,.37*sin(i)],lift:.337});
   const N=(show?10:king?7:5)+(code%3),rngHere=rng(code%207817+beat*179);
   const z={q,o,D,mark,form,f,k,seed,R,H,hub,at,seam,span,sky,crack,N,O,variant,show,lane,arc,run,king,col,ink,ivory,bronze,rngHere,beat};
-  if(e.ante||k==='buriedHour'||k==='paperSun')soundings(b,z);
+  if(e.libraryKind)versoFlash(b,z);
+  else if(e.ante||k==='buriedHour'||k==='paperSun')soundings(b,z);
   else if(e.buriedBreed)litanyBelow(b,z);
   else if(['rime','bloom','mirror','meteor','stars','spark','power','cross','fold','erase','fracture'].includes(mark))lightFracture(b,z);
   else if(['roll','folio','linen','codex','desk','justice','quill','seal','train','organ','bell','strings'].includes(mark))lastLesson(b,z);
@@ -35149,6 +35847,221 @@ function* abominations(a){
   });
   yield
  }
+}
+
+
+// ---- 16-library.js ----
+// The overdue reader / E12. Positions are in the surveyed building's frame.
+// Each entry has a stand point on the approach side of its solid prop.
+const bookHouse=[
+ ['atlas',0,3.858,33.902,'跳号的楼层索引','旧屏','这部电梯没有第八个按钮。屏幕每数到七，便退回五。\n一张借书证的照片堵住了散热孔。照片里的人拿着同样一张照片。'],
+ ['counter',0,-9.66,29.86,'借阅台的锁孔','旧台','登记册被人翻到了末页。抽屉上留有一枚细长的缺口。最西边那排寄物柜里传来同样的金属声。'],
+ ['chute',0,9.75,29.885,'还书口的舌头','旧台','吞书槽里长出了一条烫手的黄铜舌。它只认得借书证的背面。'],
+ ['locker',0,-39.816,15.13,'十七号寄物柜','旧柜','门内挂着十七把相同的雨伞。最短的一把，伞骨的尾端削成了钥匙。'],
+ ['model',0,32.882,11.112,'会移动的校舍沙盘','旧展','图书中心的模型上站着一个比盐粒还小的人，正在往五楼的西北角爬。'],
+ ['wound',0,0,16.674,'悬馆下的借阅簿','簿','每张纸的页脚都有脉搏。书掉进地上的裂缝，天花板便又添了一根肋骨。'],
+ ['station',0,-29.8,-19.06,'失物招领 · 七把伞','台','铜碟里积了半碟水，混着缩得很小的血指印。碟下压着一页没有正文的退修单。'],
+ ['debt',0,11.43,-18.33,'迟还的三百年','箱','一辆送书车停在北窗下。最下层捆着的催还单写的是收件人的身高。'],
+ ['seat',1,-23.15,-12.46,'熄灯后仍温热的座位','灯','值班员用指甲划了一道记号。\n“熄灯后，座位上长出了他的指纹。哪怕换一把椅子，它也跟过去。”'],
+ ['drawer',1,-10.44,-25.27,'贴着耳朵的抽屉','柜','抽屉里有两种声音。左边是人在呼吸，右边隔很久才温柔地模仿一次。'],
+ ['ink',1,-32.122,-27.16,'被缝在一起的三本书','针','线结在皮面下起伏。每松开一扣，就有一把椅子朝这边转过来。'],
+ ['mirror',1,29.575,7.1,'窗边的双人讨论桌','台','对面那把椅子的椅脚陷进地板，底下还拴着一只书包。你坐下时，包里响起急促的呼吸。'],
+ ['stairs',1,9.216,-30.22,'水渍里的借书证','簿','指纹留在二层。三层更换姓名，四层注销日期。五层只收一张没有编号的证。'],
+ ['rub',2,-23.15,-12.46,'复写灯 · 涂黑的一栏','灯','同一个座位填了九种名字。墨水洗掉后，九个人的鞋印都停在同一处。'],
+ ['cold',2,-31.97,-27.82,'水浸合订架','柜','给水管早就干了。蓝色的卷册仍在一滴一滴往上漏水。'],
+ ['relay',2,-11.471,-23.31,'烧过的目录机','台','方管从屏幕里伸出，通往值班员口中。他的手指一直按在退格键上。'],
+ ['margin',2,30.836,-17.251,'寄居的旧书衣','针','那团暗红色的东西贴着干燥的纸。书的名字被人割走了，刀口长满了牙齿。'],
+ ['scraps',2,9.151,21.41,'题签的背面','箱','抄写员用纸绳把废弃的名签拴在一起，编成了一副小小的担架。'],
+ ['date',3,-23.15,-12.46,'复写灯 · 空白日历','灯','每个归还日都写着明天。借阅室吞下又一个黎明，桌角仍留着昨天的余温。'],
+ ['witness',3,-33.63,-23.443,'倒塌的期刊架','柜','看守人把“见过”两字刻在一截木头上。架子背后的字是“我没有同意”。'],
+ ['ashcard',3,-13.144,-27.126,'焦黑的袋芯','台','“清除异议后，没有人再站起来。我们等了五分钟。第一个人开始变薄。”'],
+ ['crib',3,23.064,15.918,'隔页里的细小鞋印','针','书签的线结上，有人用铅笔画了九十七个脚印。最后一个脚印比前面八个加起来还长。'],
+ ['alarm',3,7.981,-30.32,'生锈的翻页钟','箱','钟摆用一截尺骨代替。整点时，它会把每本书往前翻一页。'],
+ ['spare',4,-23.15,-12.46,'空椅与第四盏灯','灯','不管你站在哪一侧，灯都把影子投向北边。\n影子的脖子上有一条折痕。'],
+ ['eighth',4,-21.4,-18.87,'书架背后的第八层','封','木板里有三颗掉了字的铜钮。右下角刻着一只极小的手，在按最后一只。'],
+ ['vault',4,-21.4,-31.157,'第八层 · 拒绝编目的书','心','纸上粘着一层薄薄的皮屑，仍会起鸡皮疙瘩。\n“我没忘记他。我把他从目录里藏起来了。”'],
+ ['shelf',4,-15.93,-26.16,'第八层 · 初稿的异文','针','“我们观察了同一个人。\n我说他正要回头。他说他已经走了。\n请把我们两个人的记录都留下。”'],
+ ['longway',4,-6.725,-27.373,'结痂的书车','箱','书车贴着墙行走，像一只找不到水的甲虫。车辙上压着一根金线。'],
+ ['thread',5,-28.87,-16.76,'断线台 · 被割断的书脊','针','这里本来摆着一册没有人借过的期刊。木桌背面有人写着“送回五楼北墙。走过书架就是第八层”。'],
+ ['loom',5,-19.652,-24.68,'胸腔里的装订机','心','每一块踏板都连向头顶的一处伤口。最远的一块上写着“压下时，请别看他”。'],
+ ['suture',5,-32.36,-7.24,'编纂者的午饭','台','碗边留着一排浅浅的牙印。米粒被人逐颗写上了名字。碗是空的。'],
+ ['index',5,5.557,-22.851,'拒绝关机的终端','箱','第八层的电流穿过这台机器。它把所有无法识别的人称为“未归还”。'],
+ ['errata',5,-6.525,-10.954,'错版导览','旧屏','屏幕上，三处金色光点围着一本闭合的书。它们依次亮起，每亮一次，书便把桌面咬去一块。'],
+ ['chorus',6,-13.631,-5.742,'开审前的寄存处','簿','三根金线穿过桌板，伸向馆心。纸条上的字写得很重。\n“别只看他。看那些替他翻页的东西。”'],
+ ['bench',6,6.45,-16.77,'校验室 · 第二种读法','台','一只喉咙被缝在扬声器上。它一次念两行字。'],
+ ['veto',6,-4.58,-17.172,'档案内页 · 被剪掉的批注','旧台','“空白不是同意。失语的人也没有放弃作证。”\n纸背上有一串生锈的针孔。'],
+ ['rest',6,-29.684,-3.152,'合馆铃','箱','司铃人把双耳塞满书蜡，免得又听见被关在书里的人求他开门。']
+];
+const livingMarks=['指纹','姓名','归还日'];
+for(let k=1;k<=4;k++)bookHouse.push(['crank'+k,k,19.382,k<3?-3.156:-6.71,(k+1)+'F　密集书库的离合轮','轮','手柄在自行转动。地砖上两组刮痕一深一浅，擦到书架背后就消失了。']);
+const libraryMap=new Map(bookHouse.map(q=>[q[0],q]));
+function binderyPoints(put){
+ for(const [id,k,x,z,label] of bookHouse)put('lib.'+id,label,qiRoom('E12',k,x,z),{library:id})
+}
+const libFacts=()=>record().visits,libHas=k=>!!libFacts()['shelf.'+k];
+const stamped=()=>livingMarks.map((_,i)=>i+1).filter(i=>libHas('mark'+i)).length;
+const catalogueOpen=()=>libHas('door')||!!record().defeats.editor;
+function libStamps(){
+ return livingMarks.map((s,i)=>(i+2)+'F '+(libHas('mark'+(i+1))?'◆ '+s:'◇ ───')).join('　')
+}
+function bookDirections(){
+ const d=record().defeats;
+ return !libHas('key')?'locker':!libHas('card')?'counter':!libHas('slip')?'chute':
+  !libHas('mark1')?'seat':!libHas('mark2')?'rub':!libHas('mark3')?'date':!catalogueOpen()?'eighth':
+  !libHas('unlisted')?'vault':!libHas('wire')?'loom':!d.editor?'chorus':!libHas('veto')?'veto':'rest'
+}
+function libraryLog(){
+ const v=libFacts(),listened=bookHouse.filter(row=>v['read.'+row[0]]),n=bookDirections();
+ panel('linen','T H E　O V E R D U E　 /　 E12','逾期的借书人',
+  '<p class="highlight">'+libStamps()+'</p><p class="muted">'+(catalogueOpen()?'背后的门已开。':'二、三、四层北侧的复写灯，五层北墙上的门。')+'　听过的书页　'+listened.length+' / '+bookHouse.length+'</p>'+
+  btn('plotPin:lib.'+n,'循着线迹　·　'+(libraryMap.get(n)[1]+1)+'F '+libraryMap.get(n)[4],'primary')+
+  '<div class="scroll">'+list(...listened.map(([id,k,,,name])=>btn('bookRead:'+id,(k+1)+'F　'+name)))+'</div>'+btn('looseNotes','翻回残页'),'reading','looseNotes')
+}
+function catalogueRead(id){
+ const q=libraryMap.get(id);
+ if(!q||!libFacts()['read.'+id])return;
+ const hidden=libHas('post.'+id)?shelfWhispers[id]:'';
+ panel('read','E12　 /　 '+(q[1]+1)+'F',q[4],'<div class="passage">'+q[6].replaceAll('\n','<br>')+(hidden?'<br><br>'+hidden:'')+'</div>'+
+ btn('plotPin:lib.'+id,'在地图上标记')+btn('libLog','翻回借阅簿','primary'),'reading','libLog')
+}
+
+const shelfWhispers={
+ atlas:'导览把第八层标回第五层。画面上，西北角有两道相对的书脊。',
+ counter:'抽屉里没有任何人的签名，只有一张未用的证。证号的位置剪了一个洞。',
+ chute:'舌尖舔净卡面，吐出一小截边纸。先记下指纹，再写上名字。最后，才轮到归还的日子。',
+ locker:'锁芯跟着钥匙一同脱落。有人从柜子里拧了最后半圈。',
+ model:'掀开楼顶，底下埋着七层楼的读者。他们脸朝下，像一页页压平的纸。',
+ wound:'把手按在书页上。两声心跳之后，头顶的书脊慢了一拍。',
+ station:'纸背浮起一个小人，正替七个空座位轮流撑伞。',
+ debt:'你从最底下拉出一根长长的发辫。发梢挂着一枚七层寄存处的牌。',
+ drawer:'右边从此学会了你的呼吸。左边的人终于睡着了。',
+ ink:'第一卷写着“遗失”。第三卷写着“寻获”。第二卷全是被擦掉的指纹。',
+ mirror:'书包里的孩子已经长得比这幢楼还高。你摸到的只是他松开的一粒纽扣。',
+ stairs:'倒过来看，编号栏有一条开往北边的窄路。',
+ cold:'干燥的书页上多了一串歪歪扭扭的水脚印。有人来还过书。',
+ relay:'“注销姓名。注销姓名。”第两千次操作后，指尖在键帽上磨出了骨头。',
+ margin:'书衣里藏着一件更小的书衣。最里层，印着一个人耳后的痣。',
+ scraps:'每一条废纸带都很短。他们是并排躺着，才被抬出这间屋的。',
+ witness:'将倒架扶起一点，门后的字露了出来。“他们把沉默也算作了一票。”',
+ ashcard:'最先被压平的，是坐在后排举手的那个人。',
+ crib:'绳结松开的瞬间，你听见有人朝楼梯飞快地跑去，连着跨了八级。',
+ alarm:'你拨回一格，四周的书都少了一页。墙上的日历只剩下“明天”。',
+ spare:'第四盏灯里没有油。坐在这里，影子会替你把灯点亮。',
+ vault:'目录背面记着一串门牌，第一行写云栖，第二行已经写到了你的靴底。',
+ shelf:'半个红印下是另一笔细小的字。“请保留原件。两份都是。”',
+ longway:'它把金线缠在你的指头上。线的另一头，六楼的装订机突然抽动。',
+ thread:'线下的盲文从右往左读。“别让他再替我们签字。”',
+ loom:'剪开外侧的黑线，露出三根传动线。它们一直连向七楼的三座书架。',
+ suture:'饭票贴在碗底。碗的主人，曾替来不及下楼的人把饭送到每个座位。',
+ index:'从机器里掉出的不是名单，是一沓张开的手掌。',
+ errata:'导览的最后一行写着“先打断金线”。纸屑从屏幕里喷了出来。',
+ chorus:'三枚金扣从你掌心跳起来，同时转向那圈书架。',
+ bench:'左边说“初稿无误”。右边说“第七列空缺”。两行字的笔迹完全一样。',
+ veto:'这张纸原本缝在初稿背后。一共三十七个针眼，恰好能容下少数人的名字。',
+ rest:'活页纷纷坠落。所有被压扁的声音在同一秒里都厚了起来。'
+};
+function plateCue(id,p,disturbed=false){
+ const q=libraryMap.get(id),k=q[1],tone=disturbed?68:157*pow(2,k/12);
+ sparkLight(p.pos.clone().add(V(0,1,0)),disturbed?0xd8331d:0xffc673,3.61,.88,.64);
+ for(let j=0;j<4;j++)disquiet(721+j*621,372+j*224,.21,.183,.091*j,-.7+.47*j,.88,.024);
+ disquiet(tone,tone*(disturbed?.412:1.501),1.771,.142,.18,0,-1,.092);
+ if(disturbed)disquiet(1038,87,1.482,.217,.268,-.67,2.4,.21)
+}
+function libraryTale(p,msg=''){
+ const id=p.library,q=libraryMap.get(id);if(!q)return;
+ const [,k,,,name,kind,txt]=q,r=record(),v=r.visits,d=r.defeats;
+ v['read.'+id]=1;
+ const unlocked=libHas('post.'+id),f=save.flags;
+ const lines=[txt.replaceAll('\n','<br>'),unlocked?shelfWhispers[id]:''],acts=[];
+ const close=(status,wild=false)=>{
+  writeSave(true);resume(false);plateCue(id,p,wild);toast(status)
+ };
+ const press=(key='post.'+id,xp=72,coins=23)=>firstAward('shelf.'+key,xp,coins);
+ const take=(label,key,detail,amount=1)=>{
+  if(libHas(key)){lines.push(detail);return}
+  acts.push([label,()=>{
+   if(press(key,114,41)){r.dust=min(999,r.dust+amount);press('post.'+id,0,0)}
+   close(detail+'　·　星砂 × '+amount)
+  }])
+ };
+ const choose=(title,act)=>acts.push([title,act]);
+ if(id==='locker')take('取下最短的伞骨','key','伞骨钥匙　·　一层借阅台的锁');
+ else if(id==='counter'){
+  if(libHas('key'))take('把伞骨伸进锁孔','card','空白借书证　·　拿到对面的还书台');
+  else lines.push('缺一把伞骨钥匙。西墙，靠近南边的十七号柜。')
+ }else if(id==='chute'){
+  if(libHas('card'))take('把借书证反过来放进去','slip','取回边纸　·　两指按住纸面，去二层北侧');
+  else lines.push('舌头空等着一张没有编号的证。')
+ }else if(kind==='轮'){
+  const slot='shelf.gear'+k,gear=v[slot]||0;
+  lines.push('当前　·　'+['随馆心呼吸','锁向东侧','锁向西侧','居中止动'][gear]);
+  for(const [mode,title] of [[1,'顺时针　·　让出西道'],[2,'逆时针　·　让出东道'],[3,'压下离合　·　固定书架'],[0,'松开离合']]){
+   if(gear===mode||mode===0&&d.editor)continue;
+   choose(title,()=>{v[slot]=mode;press();close(mode?'铁轨鸣响。书架会在有人挡路时停下。':'书架重新开始呼吸。')})
+  }
+  if(d.editor)lines.push('馆心已停，书架只能靠手摇。')
+ }else if(kind==='灯'&&k<4){
+  const key='mark'+k,mark=libHas(key);
+  lines.push(libStamps());
+  if(mark)lines.push('铜印上写着「'+livingMarks[k-1]+'」。'+(v['shelf.lit'+k]?'这一层的书页安静了。':'灯已经熄灭。'));
+  else{
+   lines.push(libHas('slip')?shelfWhispers.chute:'借阅簿上哪一栏应该留在这盏灯下？');
+   for(let i of [[1,2,0],[1,0,2],[0,2,1]][k-1])choose('复写「'+livingMarks[i]+'」',()=>{
+    if(i!==k-1){plateCue(id,p,true);libraryTale(p,['','椅面有九圈细小的螺纹。','化开的墨水里，九个人在呼唤彼此。','钟正下方有一个被圈起的日子。'][k]);return}
+    press(key,156,56);v['shelf.lit'+k]=1;
+    close('纸页让出道路　·　'+(stamped()===3?'去五楼北墙。':'下一盏灯在 '+([1,2,3].find(n=>!libHas('mark'+n))+1)+'F 北廊'))
+   })
+  }
+  if(mark)choose(v['shelf.lit'+k]?'熄灯　·　听它翻书':'点亮复写灯',()=>{
+   const a=v['shelf.lit'+k]=v['shelf.lit'+k]?0:1;close(a?'书页落下。':'纸刃离开了灯罩。',!a)
+  })
+ }else if(id==='eighth'){
+  lines.push(libStamps());
+  if(catalogueOpen())lines.push('墙已经从中间分开了。走到书架后面，别漏掉西侧的那本期刊。');
+  if(libHas('door'))choose('重听开墙时的声音',()=>{plateCue('door',p);close('三个铜印，三个人的回声。')});
+  else if(stamped()===3||libHas('slip')){
+   const m=v['shelf.digit']||0;
+   const solution=[0,1,2];
+   lines.push('借书人的一生　·　'+(m?solution.slice(0,m).map(i=>livingMarks[i]).join('　›　'):'请留下第一印'));
+   for(let i of [1,2,0])choose(livingMarks[i],()=>{
+    if(i!==solution[m]){v['shelf.digit']=0;plateCue(id,p,true);libraryTale(p,'铜钮弹回。先后次序，藏在还书口吐出的边纸上。');return}
+    if(m>=2){
+     if(stamped()<3){v['shelf.digit']=0;libraryTale(p,'按对了。但纸上的字还很浅。去二、三、四层北廊，在三盏灯下复写。');return}
+     press('door',470,120);close('北墙裂开了。里面有翻书的声音。');return
+    }
+    v['shelf.digit']=m+1;chime(243+121*m,.113,1.2);libraryTale(p)
+   })
+  }else lines.push('二、三、四层北廊有三盏复写灯。先在灯下找到失去的铜字。')
+ }else if(id==='vault')take('抽出未登记的目录页','unlisted','夹层已开启　·　最西侧那本期刊露出了书名',3);
+ else if(id==='loom')take('松开最外圈的缝线','wire','黄金书架的装订已松动　·　可在编纂者第二阶段更快击破',2);
+ else if(id==='veto'){
+  if(!d.editor){resume(false);return}
+  if(!libHas('veto'))choose('把批注夹回原处',()=>{press('veto',373,116);press();close('夹回了异议页　·　七层长桌上多了一道针脚')})
+ }else if(id==='rest')choose('敲响合馆铃',()=>{
+  for(let j=0;j<3;j++)disquiet(236+j*241,187+j*224,2.57,.077,.113*j,j-1);
+  for(let h=1;h<=4;h++)v['shelf.gear'+h]=3;
+  press();close('密集书架依次归中。手轮仍能转动。')
+ });
+ else if(id==='spare'){
+  lines.push(libStamps());choose('把灯转向北墙',()=>{press();v['shelf.lit4']=1;close('影子指向北侧的双扇书墙。')})
+ }
+ else{
+  let label=({model:'掀开模型的屋顶',wound:'把手放在活页上',ink:'拆第一道线结',mirror:'拉出对面的椅子',drawer:'试着回应右边的声音',alarm:'把钟拨回一格',witness:'撬起倒架',suture:'翻过饭碗',bench:'同时播放两条记录',chorus:'轻叩金扣',atlas:'重启导览',relay:'按住退格键',station:'移开铜碟'})[id];
+  choose(unlocked?'再听一次':label||({针:'割开装订线',台:'翻到背面',旧屏:'擦去屏幕上的血迹',柜:'抽出最底下的一层'})[kind]||'揭开封条',()=>{
+   const eerie=['ink','margin','crib','relay','bench','alarm','mirror'].includes(id);
+   const got=press('post.'+id,eerie?136:63,eerie?45:16);
+   if(id==='wound')v['shelf.pulse']=v['shelf.pulse']?0:1;
+   if(eerie&&got&&receiveBrew(r,1+k%4))v['shelf.medicine.'+id]=1;
+   if(id==='bench'){platePrint(12,'E12-701');disquiet(793,171,2,.199,.4,-.563,3)}
+   plateCue(id,p,eerie);
+   libraryTale(p,got&&v['shelf.medicine.'+id]?'夹页里滚出一瓶「'+draughtTable[1+k%4][0]+'」。':'')
+  })
+ }
+ if(f.ash&&['atlas','counter','wound','vault','bench','veto','rest'].includes(id))lines.push(({
+  counter:'抽屉里的照片被烧成两半。两半里的人都向同一侧伸出手。',vault:'纸的外沿全焦了。朝内折起的一行仍然是白的。',bench:'一个声音嘶哑了。另一个刚刚学会叫你的名字。',rest:'钟下有双脚印，停在门槛的另一边。'
+ })[id]||'灰烬落在纸上，烫出了两个人各自的影子。');
+ if(msg)lines.push(msg);
+ writeSave(true);taleFrame(p,lines,acts,name,'E12　／　'+(k+1)+'F　·　逾期的借书人')
 }
 
 
@@ -36710,15 +37623,15 @@ function awakenNests(e){
  const count=type==='grid'?4:type==='coil'?2:3;
  e.nests=[];e.nestLost=0;e.beat=0;
  for(let i=0;i<count;i++){
-  const start=e.look+TAU*(i+.5)/count;
+  const start=type==='folio'?estate.get('E12').a+folioBearing(i):e.look+TAU*(i+.5)/count;
   for(let n=0;n<36;n++){
-   const d=min(e.span*.81,type==='folio'?8.24:4.92)*(1-.172*floor(n/12));
+   const d=min(e.span*.81,type==='folio'?4.367:4.92)*(1-.172*floor(n/12));
    const a=start+(n%2?-1:1)*.119*ceilN((n%12)/2);
    const p=e.home.clone().add(V(d*sin(a),0,d*cos(a)));
    const y=elevation(p.x,p.z,p.y,e.layer);if(abs(y-p.y)>.397)continue;p.y=y;
    if(!availableStep(p,e,-.07)||shutEye(e.home,p)||e.nests.some(o=>dist(p,o.p)<1.397))continue;
    const gold=type==='heart'&&i===e.seed%count;
-   const o={p,hp:round(24+e.tier*3.615),gold,age:0,...buildNode(e,type,i,gold)};
+   const o={p,hp:round((24+e.tier*3.615)*(type==='folio'&&libHas('wire')?.54:1)),gold,age:0,...buildNode(e,type,i,gold)};
    o.mesh.position.copy(p);o.mesh.rotation.y=a;
    e.nests.push(o);echoesAlive++;
    splinters(p,e.light,21,.86);break
@@ -38517,7 +39430,7 @@ function shatterField(q,o,p){
   if(v==='desk'||v==='chair'||v==='book')for(let j=0;j<22;j++)eject(5,origin,V(fr(-3,3),fr(1.672,6.1),fr(-3,3)),0xae9879,.18,.257,.996,11,0,7.1,p.y);
   splinters(origin,c,high?32:14,.878,red)
  }
- if(high||e.ante||e.immolated||e.buriedBreed)antagonistWake(q,o,p);
+ if(high||e.ante||e.libraryKind||e.immolated||e.buriedBreed)antagonistWake(q,o,p);
  sparkLight(origin,c,high?5.13:3.16,high?.97:.484,.437);
  if(!q.fired){
   soundSeal(e,'hit');sound(high?'boom':'warn');
@@ -40816,6 +41729,14 @@ function imprintInfo(d){
 // before the strike, and are shared by rendering, evasion and hit detection.
 // No step in a committed action homes in on the player's new position.
 const scores={
+ leafFlock:['飞页归巢','leafFlock',2.413,.707,.954,1.105,2.92],
+ scrabble:['页脚折返','scrabble',1.732,.628,.671,.917,1.82],
+ rackSweep:['退架横断','arc',1.526,1.521,.863,1.041,3.44],
+ weightyTome:['沉册投掷','weightyTome',2.183,1.281,1.002,1.067,2.94],
+ bindNeedle:['穿背金针','bindNeedle',2.617,.487,.882,1.031,2.64],
+ sewFlesh:['缝合活页','sewFlesh',3.843,.271,1.727,0,0],
+ interleaf:['对开两页','interleaf',2.562,.71,.947,.953,3.24],
+ burnIndex:['剔除异文','burnIndex',2.676,1.323,1.164,1.211,3.68],
  // Lost campus. An arc carries its aperture in radians. Every other width
  // is in the same physical units as the position tested by connects().
  blindRub:['拓下倒影','rub',1.45,.456,.961,.862,2.5],
@@ -40962,6 +41883,30 @@ function footprint(e,k,P){
   const b=clip(base,end);add('drive',base,b,w,time,'',length);return b
  };
  switch(style){
+ case 'leafFlock':{
+  const end=slide(at(min(limit,gap+.791),0,base),r,0,.394);
+  if(e.elite)add('line',end,base,r*.73,.726);break
+ }
+ case 'scrabble':{
+  const A=slide(at(gap*.386,.573*f,base),r*.659,0,.138);
+  add('drive',A,at(min(gap+.343,limit),0,base),r,.143,'',.264);break
+ }
+ case 'weightyTome':spot(goal,r,0,'book');if(e.elite)spot(at(-.421,1.117*f),r,.676,'book');break;
+ case 'bindNeedle':ray(0,r,0,'needle');band(.036,-.228,.614,true,'',r*.92);break;
+ case 'sewFlesh':add('spot',base,base,0,0,'',0,{mending:true});break;
+ case 'interleaf':
+  for(const side of [1,-1]){
+   const A=clip(base,at(.671,side*2.729*f,base));add('line',A,at(.822,-side*1.269*f),r,side===1?0:.547,'book')
+  }
+  if(e.secondAct)spot(base,r*2.412,1.147,'book');break;
+ case 'burnIndex':
+  spot(goal,r,0,'book');
+  for(const [i,h] of hubs.entries()){
+   const v=goal.clone().lerp(h,.478);
+   add('line',h,v,r*.489,.428+.264*i,'ink',0,{source:i});
+   if(i===0)add('spot',v,goal,r*.922,1.241,'book')
+  }
+  break;
  case 'rub':ray(-.112*f);break;
  case 'returnVerse':ray(0);band(0,-.44,.675,true,'',r*.793);break;
  case 'answers':spot(goal);spot(at(.94,1.594*f),r,.492);spot(at(-.19,-1.372*f),r,.991);break;
@@ -41110,7 +42055,7 @@ function footprint(e,k,P){
  }
  // Delayed counterbeats share the locked aim and the warning geometry of
  // the first blow. Parrying the opener cancels the entire phrase.
- if(e.elite&&!e.ante&&q.parts.length<=3&&!q.parts.some(o=>o.type==='drive')&&q.last-cast<.46){
+ if(e.elite&&!e.ante&&!e.libraryKind&&!e.immolated&&q.parts.length<=3&&!q.parts.some(o=>o.type==='drive')&&q.last-cast<.46){
   // Distinct responses by silhouette. They punish staying on the same spot,
   // with enough warning to sidestep or to break the opener.
   const i=q.parts.length,atBeat=.784+(e.seed%3)*.051;
@@ -45202,7 +46147,7 @@ function stackCollection(){
   [10,2,-20.911,10.088,'环形阅读室'],[11,2,13.346,14.835,'东侧书架'],
   [12,3,-18.623,1.206,'环形阅读室'],[13,3,8.19,-18.07,'东侧书道'],
   [14,4,-17.471,4.379,'环形阅读室'],[15,4,10.183,9.826,'东侧书道'],
-  [16,5,-29.71,-16.032,'装订线旁'],[29,6,-5.884,-19.16,'深层档案室']
+  [16,4,-27.16,-26.3,'北墙背面 · 抽出未登记的目录页'],[29,6,-5.884,-19.16,'深层档案室']
  ];
  for(let [i,k,x,z,hint] of shelf)shelveJournal(i,b,k,x,z,.113,hint);
  for(let n=1;n<=9;n++){
@@ -46321,7 +47266,7 @@ function zoneTier(e){
  return ({E0:4,E1:4,E2:4,E3:5,E4:5,E5:6,E6:7,E7:7,E8:8,E9:8,E10:3,E11:6,E12:4,ET:5,E13:3,E13S:3,E13W:3,E14:5,E14N:5})[place]??3
 }
 function weighOpponent(e){
- oldTide(e);
+ oldTide(e);wakeBinding(e);
  const t=e.tier=zoneTier(e),b=e.boss,u=e.elite,quirk=sin(e.seed*38.49)*.054;
  if(e.zone==='一号门'){
   e.life=[43,54,68][e.seed];e.power=[11,14,17][e.seed];
@@ -47572,6 +48517,7 @@ function answerTale(i){
  const act=spokenActions[i][1];spokenActions=[];act()
 }
 function storyTalk(p){
+ if(p.library)return libraryTale(p);
  if(p.petition!=null)return petitionStory(p);
  if(p.id==='dragon')return autumnTalk(p);
  if(p.guide)return guideStories(p);
