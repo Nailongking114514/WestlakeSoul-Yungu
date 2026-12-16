@@ -37413,6 +37413,139 @@ function stepThrough(id){
 }
 
 
+// ---- 16-pawprints.js ----
+// Each stop holds a small observation, two local answers, and an altered
+// observation after the fire. None of these keys confer loot or story credit.
+const impressions={
+ gate:['它把一张湿车票举到眼前，从缺角里看你。','进门　·　火边旧纸','直达　·　东门风铃','回头　·　走不出的门'],
+ house:['它贴在门缝上听。门的另一面有人也贴了过来。','臂甲里　·　第二声','铜槌　·　停半拍','东墙　·　一枚旧肩章'],
+ canopy:['它伸出一根指头。一片极小的叶子落在上面。','四种笔迹　·　同一束枝','根底　·　两个人的影子','焦枝　·　背风那点绿'],
+ ward:['它把歪掉的相框扶正。玻璃里还是空的。','两只盘子　·　一枚印','没开灯　·　等主人','窗外　·　最后的秤'],
+ press:['它让纸船在桌面上漂了一会儿，悄悄翻过来。','七层　·　断线的书','初稿　·　空书号','没编号　·　朝下的梯子'],
+ pipe:['它把耳朵贴在管壁上，跟着水声敲了两下。','水闸　·　北岸','旧泵　·　两道杠杆','管底　·　有人在撑着'],
+ sky:['它用爪垫擦出一小块干净的玻璃，里面映着书院。','最后一扇　·　还亮着','拉环　·　反对票背面','五十四　·　慢七分'],
+ origin:['它踩住自己的影子。影子又往广场走了两步。','骨拱尽头　·　日蚀','南门纸背　·　两种笔迹','广场　·　少了一双翼'],
+ shuttle:['它把一把小伞放在过道里，留出靠窗的位置。','西庭　·　充电的客人','旧食堂　·　两份饭','北门　·　最后一盏车灯'],
+ ashes:['它拍了拍你。落灰的照片里，几个人已经站起来了。','炉台　·　迁来的火种','公约　·　楼上的灯','熄灭的季节　·　还有一个你'],
+ home:['它沿着合照的边缘走了一圈，在一个空位前坐下。','袖口　·　那枚小小的 α','红布背面　·　新生的名字','焦边　·　没有拍完的合照'],
+ clockwork:['它按住胸口的小铃，学一只没见过水的鱼。','高处的门闩　·　半枚黄铜','西楼日光　·　背着壳的母亲','鲸骨　·　最后一步'],
+ A1:['它用指甲挑起一点旧蜡，蜡里有一小片白羽。','东门　·　印背','四层　·　门上的秤','三层　·　不再下落的砝码'],
+ A3W:['它踮脚去够一只倒扣的杯子。杯口留着温度。','末席　·　半张房卡','隔壁　·　散会后的椅子','桌下　·　来不及收走的伞'],
+ C2:['它捏住一根线头，另一头竟牵动了窗帘。','床沿　·　两种针脚','潮气　·　靠墙那一张','潮痕里　·　踮脚的孩子'],
+ C9:['它把信封放在耳边，里面响起了虫鸣。','高层　·　没有房东','钥匙孔　·　楼顶风声','空屋　·　墙在结茧'],
+ C14:['它拽了拽一截蓝布。几只衣架一起摇晃。','捏扁的袖口　·　旧手环','床头　·　倒扣的相框','衣领　·　一层灰壳'],
+ D10:['它从砖缝掏出一点细土，埋好，又压紧。','门牌后　·　第二个芽','白根　·　沿墙走','砖下　·　芽里有牙'],
+ F1:['它把褪色的围巾围了两圈，还空出半截。','楼下　·　值班窗','晚归　·　灯绳','织物深处　·　细小的手'],
+ F10:['它丢下一粒碎石，趴了好久才点头。','井口　·　先后两声','水下　·　生锈的格栅','上浮　·　不合脚的鞋'],
+ F14:['它用两只手挡着风，火苗却朝着风来处弯了。','地板缝　·　冷焰','北风　·　上锁的柜','灯丝　·　蛾子的心跳'],
+ G3:['它指了指玻璃，玻璃里的它指着你身后。','影子少了　·　先看窗','隔间　·　倒扣的量杯','隔壁讲台　·　异口同声'],
+ 'N-E':['它朝背风面挪了两步，露出一行红泥脚印。','红土　·　有人等过','风来处　·　门外','界碑　·　倒着走的人'],
+ J2:['它把细线和一根断羽并排摆在跑道上。','看台下　·　第二圈','弯道　·　回来的那一面','终点　·　跑不动的影子'],
+ E1:['它举起一枚小齿轮，让最钝的那颗齿朝外。','旧手套　·　检修井','工号　·　会说话的电表','向东　·　城的脚步'],
+ E3:['它抬手敲了敲一块锈铁，回声慢了一拍。','机房　·　无休之人','扳手　·　没下班的师傅','轨道终点　·　没有人的城市'],
+ E6:['它把两片长得一样的叶子重新对在一起。','年轮中央　·　母株','白根尽头　·　两种呼吸','腹中花　·　自己吃自己'],
+ E8:['它把一块折好的手帕掖到床单下面。','床尾　·　病人自己的字','旧药瓶　·　护理记录','白灯　·　不肯停的脉搏'],
+ E13:['它像个小学生那样举起手，等了一阵才放下。','前排　·　课本的封里','半页　·　红笔没改完','教室里　·　答错的人还在吗'],
+ E14:['它把手合成小碗，接住一滴冒着白烟的雨。','白焰　·　冷手印','仪表　·　相反的刻度','触点　·　爬起来的火花'],
+ H6:['它从一团纸里抽出细线，系在自己的爪子上。','最高一层　·　卷子朝下','空白　·　交上去','旧窗　·　铃响了也不走'],
+ Q2:['它把绿纸贴在窗上，铜丝的影子穿过了三个楼层。','三层　·　连廊里的门','南翼　·　两封电报','铜片　·　还缺白昼'],
+ Q6:['它递来一双筷子，自己却盯着没人的那张桌子。','添一双　·　等阿栖','忌口　·　不吃米饭的那个','筷架　·　留给谁'],
+ Q8:['它站在雨衣底下，特地给旁边腾出一点地方。','衣兜里　·　伙食单','缺的那一餐　·　插头','西庭影子　·　多了一排'],
+ Ferry:['它把一片树叶折成船沿，顺着水轻轻一推。','逆水　·　守渠人的船','水轮侧面　·　旧闸','搁浅　·　一只长出脚的船'],
+ Library:['它把洇开的字沿着纸纹排回原来的地方。','纸灰　·　架空书梯','没有书号　·　另一端','向上　·　七张椅子'],
+ Rust:['它摇了摇铁灯。铁屑从灯里簌簌往下掉。','交接班　·　铜丝','机油下　·　尚有余热','闸后　·　重些的脚步'],
+ Deep:['它在墙上按出一只眼睛，又把瞳孔擦掉。','脊线上　·　第一个字','铜片背后　·　少掉的一行','有人划掉　·　你的位置'],
+ Black:['它踩着你的脚印走过来，最后一步却不见了。','碑背　·　被删的段落','黑水　·　白了的名字','水面　·　认不出的脸'],
+ Tide:['它把两颗石子分别放在你的左右掌心。','石子　·　照不到的水底','回流　·　铁链下方','两岸　·　脉搏一样'],
+ Foundry:['它把陌生的信举到灯下，纸里露出一小块银。','相纸　·　未显影','炉边　·　寄不出的一页','日光　·　熔在信里'],
+ Arbour:['它把细小的枯枝搭在相片上，刚好挡住一个人。','花房　·　谁拍的照','底片　·　没开的花','根穿过了　·　那个人'],
+ Furnace:['它翻了翻空袖口，找出一根弯得厉害的针。','姓名　·　最后一针','余温里　·　铜扣','防火布下　·　伸出的手'],
+ Potter:['它和一只釉人面对面坐好，一起看电表转动。','指针　·　该回家了','停转　·　归来的脚步','电线　·　那颗新心脏'],
+ Dinner:['它把一只小碟推过来，特意绕开碟上的裂缝。','饭碗　·　谁还没来','倒扣　·　那一份','盘底　·　白色的卵'],
+ Scour:['它哈了一口气，在看不见的镜子上印出一只小手。','热水　·　看镜子','手指　·　数一遍','干了的池子　·　还在洗'],
+ Rigging:['它捡起半张车票，沿着齿痕咬了一小口。','剪口　·　方向盘','空着的　·　最前面','末班　·　有人忘记下车'],
+ Larder:['它把两只碗一上一下扣好，听里面的动静。','碗沿　·　互相认得','一顿饭　·　两个人','谷仓　·　会喘气的袋子'],
+ Cloak:['它牵起一段衣领，让银线在暗处闪了两下。','衣角　·　扎人的线','针孔　·　合不起来','里面　·　还在长'],
+ Anaesthetic:['它数着指尖的跳动，数到一半忽然停住。','试管贴纸　·　病人代号','床边　·　不能代答','钟声　·　死者也举手'],
+ Seed:['它从指缝里漏下一点水，地面传来细小的咳嗽。','花圃　·　倒着长','根尖　·　水声尽头','胃里　·　一座新花园'],
+ Zeros:['它把一把旧尺横在指尖，没让它掉下去。','刻度尽头　·　回程站','回收箱　·　零号','没有刻度　·　比昨天长'],
+ Domino:['它竖起半截断齿，看着它自己一点点倒下。','课表　·　下一个空格','倒序　·　另一份抄本','重响　·　最后一排'],
+ Scale:['它站在秤的正中，两只脚各自踩住一端。','影子　·　哪边重','天平下面　·　弃权','秤上的人　·　不再变老'],
+ Vane:['它趴在风向标下，跟着一只看不见的钟摆头。','旧钟　·　少的时间','风里　·　慢七分','断齿　·　天空里的星核'],
+ Audience:['它仰起头，朝最高处轻轻招手。','最高处　·　乳名','回头以前　·　先听','看台　·　空着也欢呼'],
+ Turn:['它把两只爪子笼在耳边，屋檐上有细碎的脚步。','掌声　·　隔一拍','雨声停后　·　再听','谢幕　·　没人起身'],
+ Ballot:['它把一小块玻璃擦干净，仔细数上面的凹痕。','第九枚　·　反面','谁也没投　·　那一票','刻痕里　·　停住的雨'],
+ Wreck:['它坐在碎玻璃旁，像在等车窗外的景色动起来。','大雨　·　逆着开','车窗　·　外面是谁','归途　·　脚印指向门内'],
+ Tidepool:['它把相纸漂在水里，剪影慢慢浮到了背面。','手指间　·　漏掉的光','再洗一次　·　重影','月亮底下　·　有人还活着']
+};
+const pawFocus={
+ gate:['induction','铁门旁　·　折页摊开了'],house:['guardian','钥匙　·　他留下的门'],
+ canopy:['treeEnd','四张树签　·　同一阵风'],ward:['law','朱印上　·　没干的墨'],
+ press:['draftE12','借书卡　·　第七把椅子'],pipe:['sluiceOpen','闸齿　·　听见同伴'],
+ sky:['lastScholar','塔尖　·　抬头再看一眼'],origin:['enlightened','雾窗　·　回去的路'],
+ shuttle:['route','末班　·　留一个给你'],ashes:['council','空出来的座位　·　不着急'],
+ home:['autumnRoll','歪手印　·　我们俩'],clockwork:['cetus','秒表　·　他跑完了'],
+ A1:['council','砝码落地　·　明天还没定'],H6:['examiner','白卷　·　他给的满分'],
+ Q2:['doorkeeper','铜舌　·　朝西听听'],Q8:['names','人数　·　正好加一'],Q6:['evacuated','筷子收好　·　别掉队'],
+ E1:['machineVoice','零零零一　·　也有名字'],E3:['machine','轮休　·　湖风'],
+ E6:['mother','种籽里　·　好多双手'],E8:['doctor','听诊器　·　病人的回答'],
+ F1:['deanF','找过了　·　灯可以熄了'],C9:['tenant','空屋里　·　脚步停了'],
+ J2:['athlete','发令声　·　慢了一拍'],Ferry:['ferryman','水轮停下　·　听听脚下'],
+ Library:['editor','书页背后　·　锁开了'],Deep:['scribe','擦掉的字　·　仍在笔尖'],Black:['blank','空白处　·　照照自己'],
+ Scale:['law','天平　·　执印人的手'],Ballot:['council','第九枚　·　留给明天']
+};
+const porchesAfter={
+ gate:'门楣　·　两行相反的脚印',canopy:'新芽　·　六个影子',press:'七位读者　·　空一把椅子',
+ E1:'城倒下了　·　齿轮还在走',E3:'工号　·　不用上下班',E6:'胃里的花　·　开了',E8:'白灯灭了　·　终于能睡',
+ A1:'秤臂的裂缝　·　风进来了',G3:'空教室　·　另一种答案',Black:'黑水里　·　这次是你'
+};
+function pawAlbum(p){
+ const f=save.flags,d=record().defeats;
+ const k=(p.guide||'home').replace(/^walk/,''),verse=p.desc||'红布　·　半枚手印';
+ const [touch,one,two,burned]=impressions[k]||['它轻轻攥住你的衣角。',verse,verse,verse];
+ const ash=f.ash&&!inQi(p.pos),link=pawFocus[k],id=link?.[0],done=id==='induction'?f.induction>1:!!(d[id]||f[id]||save.pages[id]);
+ const resolved=ash&&d[({E1:'civitas',E3:'civitas',E6:'ouroboros',E8:'mercy',A1:'council',G3:'self2',Black:'self5',canopy:'self0'})[k]];
+ let turn=done?link[1]:'';
+ if(k==='clockwork'&&!d.cetus){
+  if(f.tideBell)turn='上边空了　·　听草皮下';
+  else if(f.doorkeeper&&f.hourMother)turn='两声　·　一起';
+  else if(f.doorkeeper||f.hourMother)turn=f.doorkeeper?two:one
+ }
+ if(k==='shuttle'&&f.evacuated&&!f.route)turn='雨衣　·　北门的车灯';
+ if(k==='press'&&!save.pages.draftE12&&d.editor)turn='封线断了　·　看架背';
+ if(k==='origin'&&!d.enlightened&&f.prima)turn=f.prima===1?'花朝上　·　别踩旧足迹':'底片朝下　·　先躲落星';
+ const values=[...(resolved?[porchesAfter[k]]:[]),turn,ash?burned:one,ash?one:two,verse];
+ const words=[...new Set(values.filter(Boolean))];
+ const state=(ash?'a':'b')+(resolved?'r':turn?'t':'n')+(k==='clockwork'?Number(!!f.doorkeeper)+Number(!!f.hourMother)*2+Number(!!f.tideBell)*4:0);
+ return {k,touch,words,state}
+}
+function guideStories(p,page='visit',seen=null){
+ if(!seen){
+  const {k,touch,words,state}=pawAlbum(p),f=save.flags;
+  const key='paw.'+(p.guide||'home'),counter=key+'.'+state,prior=f[key]||0;
+  let cursor=(Number(f[counter])||0)%words.length;
+  const last=f[key+'.last'];
+  if(words.length>1&&last===spellSeed(words[cursor]))cursor=(cursor+1)%words.length;
+  f[counter]=(cursor+1)%words.length;f[key]=min(99999,prior+1);f[key+'.last']=spellSeed(words[cursor]);
+  seen={k,words,cursor,touch,prior};sound('note');writeSave(true)
+ }
+ const {words,cursor,touch,prior}=seen,clue=petitionClue(),f=save.flags;
+ const echo=['它见你回来，把方才的图案轻轻抹掉。','它在你的掌心点了两下，指向先前没留意的地方。','它靠着你的靴子蹭了一下，又转过身去。'];
+ const local=page==='visit'||page==='more';
+ const gestures=local?(!prior||page==='visit'&&cursor===0?touch:echo[(cursor+prior)%3]):page==='road'?'它从你的衣角抽出一缕线，向着远处拉直。':page==='letter'?'它把两只小手折成一只信封。':'它在尘土上画下一串比自己还小的脚印。';
+ const lines={visit:words[cursor],more:words[cursor],road:shortRoad().slice(0,2).join('　·　'),loose:looseThread().slice(0,2).join('　·　'),letter:clue,hem:'α　·　红桌布',echo:'双盘　·　一枚'};
+ const opt=[];
+ if(local)opt.push(['再指一处',()=>guideStories(p,'more')]);
+ else opt.push(['回看身边的痕迹',()=>guideStories(p,'visit',seen)]);
+ for(const [tag,title] of [['road','问前路'],['loose','问未了的心愿'],['letter','指一指没寄出的信'],['hem','指一指腰带上的绣线'],['echo','给它看追忆']]){
+  if(tag===page||!lines[tag]||tag==='hem'&&(f.autumnRoll||!p.guide)||tag==='echo'&&(!unspentVows()||!studyOpen()||atQi()))continue;
+  opt.push([title,()=>guideStories(p,tag,seen)])
+ }
+ opt.push(['和它击掌',()=>{sound('note');if(littleOne)littleOne.patUntil=clockTime+1.4;resume(false)}]);
+ taleFrame(p,[gestures,'「'+lines[page]+'」'],opt,p.guide?p.title:'奶龙 · 迎新纪念','α　 /　 '+travelerName()+' 的同行者')
+}
+
+
 // ---- 16-pilgrim.js ----
 // One companion. The model turns up at the nearest open stop along the path.
 // It never enters an enemy list or the trade ledger.
@@ -37427,6 +37560,7 @@ function placeGuides(){
   ['press','图书中心的纸船',qiRoom('E12',0,-4.029,16.37),'船底　·　水字',{}],
   ['pipe','水声里的脚印',V(1.234,-5.917,-9.602),'逆流　·　脚印',{}],
   ['sky','不肯落下的星',V(towerX+2.15,84.077,towerZ+7.1),'玻璃　·　缺月',{until:'protocol'}],
+  ['clockwork','停在半圈的秒表',qiHere(-45.18,-74.449),'白线　·　耳石',{after:'protocol'}],
   ['origin','石龙山路的雨',qiHere(3.971,115.262),'粉笔　·　长雨',{after:'protocol'}],
   ['shuttle','西庭的末班车',qiHere(-119.744,-30.514),'后座　·　空伞',{after:'protocol'}],
   ['ashes','火里没烧掉的照片',markerFor('refuge').pos.clone().add(V(-2.512,.032,2.61)),'灰痕　·　底片',{after:'ash'}]
@@ -37544,20 +37678,6 @@ function looseThread(){
  if(!f.law)return want(3);
  if(f.ash)return want(5);
  return want(0)
-}
-function guideStories(p,mode=0){
- const f=save.flags,key='paw.'+(p.guide||'home');
- if(!f[key]){f[key]=1;sound('note');writeSave(true)}
- const options=[['名册上的字',shortRoad().slice(0,2).join('　·　')],['没归来的人',looseThread().slice(0,2).join('　·　')],['身边的痕迹',p.guide?p.desc:'红布　·　半枚手印']];
- const clue=petitionClue();if(clue)options.push(['没寄出的信',clue]);
- if(!f.autumnRoll&&p.guide)options.push(['腰带上的绣线','α　·　红桌布']);
- if(unspentVows()&&studyOpen()&&!atQi())options.push(['给它看追忆','双盘　·　一枚']);
- const opt=options.flatMap(([name],i)=>mode!==i?[[name,()=>guideStories(p,i)]]:[]);
- opt.push(['和它击掌',()=>{
-  sound('note');littleOne.patUntil=clockTime+1.4;resume(false)
- }]);
- const mood=f.ash?'它拂去你肩头的灰，在你的掌心写下几道短短的笔画。':mode===2?'它低头，在积灰上画了一个小小的圈。':'它握住你的手指，歪着头想了一会儿。';
- taleFrame(p,[mood,'「'+options[mode][1]+'」'],opt,p.guide?p.title:'奶龙 · 迎新纪念','α　 /　 '+travelerName()+' 的同行者')
 }
 
 
