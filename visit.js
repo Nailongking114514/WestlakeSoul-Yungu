@@ -22378,7 +22378,7 @@ function interact(){
  }else if(p.type==='cache'){
   collect(p)
  }else if(p.type==='ember'){
-  save.home=p.id;save.fires[p.id]=true;clearArena(true);landedAtCinders(p);recalc(true);firstAward('fire.'+p.id,42,9);writeSave();
+  save.home=p.id;save.fires[p.id]=true;clearArena(true);landedAtCinders(p);recalc(true);player.fp=vitals.fp;firstAward('fire.'+p.id,42,9);writeSave();
   wave(p.pos,3.1,GOLD);sound('fire');visualTick(.19);drawFrame();fireMenu()
  }else if(p.type==='door'){
   useDoor(p.door)
@@ -22388,7 +22388,7 @@ function interact(){
 }
 function fireMenu(){
  let p=openPoint;
- panel('rest','E M B E R S　 O F　 T R U T H','真理余烬','<div class="location">'+p.title+'</div><p>生命、精力与药瓶已恢复。专注仅能靠饮药恢复。<br>等级 '+record().lvl+'　　 '+record().xp+' / '+nextPrice()+' EXP</p>'+
+ panel('rest','E M B E R S　 O F　 T R U T H','真理余烬','<div class="location">'+p.title+'</div><p>生命、专注、精力与药瓶已恢复。<br>等级 '+record().lvl+'　　 '+record().xp+' / '+nextPrice()+' EXP</p>'+
  list(btn('resume','起身','primary'),btn('study','升级　'+(record().lvl>=maxLevel?'已满级':record().xp>=nextPrice()?'◆　可提升属性':'还差 '+(nextPrice()-record().xp)+' EXP')),btn('books','存档与读档'),btn('bag','背包与装备'),...(p.id==='south'?[btn('lessons','入校试炼')]:[]),btn('travel','展开校图传送　('+lightsCount()+')'),btn('inscriptions',lostLabel()),btn('day','守候天色　 /　'+climates[atTime][0]),btn('map','查看校图'),btn('journal','翻开手记')))
 }
 function travelMenu(){
@@ -24233,7 +24233,7 @@ function reviewStudy(){
  panel('confirmStudy','T R U T H　 /　 余 烬','确认升级',
   '<p class="highlight">等级　'+offer.lvl+'　→　'+q.lvl+'　　共 '+q.change+' 级</p><div class="leafChanges">'+items+
   '<div>消耗 '+q.amount+' EXP<span>'+offer.xp+'　→　'+q.still+'</span></div></div>'+
-  '<div class="studyVerify">'+studyStats(q,true)+'</div><p class="note">确认后恢复生命与精力。专注需饮药恢复。</p>'+
+  '<div class="studyVerify">'+studyStats(q,true)+'</div><p class="note">确认后恢复生命与精力。专注可通过余烬休息或饮药恢复。</p>'+
   list(btn('commitLevel','确认升级','primary'),btn('studyBack','继续调整'),btn('study','取消分配')),'reading','studyBack')
 }
 function completeStudy(x,confirmed=null){
@@ -37359,7 +37359,7 @@ function numbers(r=record()){
  return burden(officeStats({hp,fp,stamina,guard,light,heavy,stagger,inv:book(0)?.39:.29,perfect:book(0)?.266:.186,focus:min(1.09,.611+m*.00261),breath:14+t*.86,gold:1+.022*s},r),r)
 }
 let vitals,focusOwner;
-// Changing the maximum, resting, travelling and dying cannot grant FP.
+// Ordinary recalculation preserves FP. Explicit rest refills it after buffs expire.
 function recalc(refill=false){
  vitals=numbers();
  for(let k of ['hp','stamina'])player[k]=refill?vitals[k]:min(vitals[k],player[k]);
@@ -44479,7 +44479,7 @@ function codexMenu(){
  const r=record();
  panel('spellbook','I N C A N T A T I O N S　 /　 术 式','法术与补给',
  '<div class="twocol"><div><h3>法术　·　'+spellName()+'</h3><p class="note">'+(isStaff(r.gear[0])?'轻击或 Z 施放　·　1 和 2 切换法术':'装备法杖后按 Z 施放。所有出身都能学习法术。')+'</p><div class="scroll">'+(r.spells.length?list(...r.spells.map(i=>btn('sp:'+i,(lostArts[i]?'◇ 传说　':'')+spells[i][0]+'　·　'+shelfCost(r.gear[0],spells[i][3],true)+' FP　智识 '+thresholdIQ[i]+(r.stats[5]<thresholdIQ[i]?' 未达':'')+'<small class="relicPlace">'+spells[i][6]+'</small>',r.spell===i?'chosen':''))):'<p>从一号门外的拾铃人处购入术式，或击败区域首领。</p>')+'</div></div>'+
- '<div class="scroll"><h3>补给瓶</h3>'+list(btn('drinkHP','Q　余温瓶 × '+duel.heals),btn('drinkFP','Y　澄明瓶 × '+duel.dew))+'<p class="note">余烬补满空瓶。蓝条只能靠喝药恢复。取得医学院许可后可在 E8、E9 或回声诊室提升药效和携带量。</p><h3>随身补给</h3>'+list(...supplies.map(([s,,desc],i)=>btn('useVial:'+i,s+'　× '+r.vials[i]+'<small class="relicPlace">'+desc+'</small>')))+
+ '<div class="scroll"><h3>补给瓶</h3>'+list(btn('drinkHP','Q　余温瓶 × '+duel.heals),btn('drinkFP','Y　澄明瓶 × '+duel.dew))+'<p class="note">在余烬休息可补满专注与空瓶。战斗中可饮药恢复专注。取得医学院许可后可在 E8、E9 或回声诊室提升药效和携带量。</p><h3>随身补给</h3>'+list(...supplies.map(([s,,desc],i)=>btn('useVial:'+i,s+'　× '+r.vials[i]+'<small class="relicPlace">'+desc+'</small>')))+
  btn('draughts','异变药剂与星砂　◇　'+r.dust)+'<h3>战技　·　'+arts[r.gear[0]][0]+'</h3><p class="note">C　'+shelfCost(r.gear[0],arts[r.gear[0]][3],false)+' FP　·　'+Number((arts[r.gear[0]][4]*vitals.cool*(brewActive(9)?.57:1)).toFixed(2))+' 秒冷却</p>'+
  btn('resume','继续旅途','primary')+'</div></div>','wide')
 }
