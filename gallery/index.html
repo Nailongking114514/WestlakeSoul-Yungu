@@ -278,6 +278,10 @@ footer{display:flex;justify-content:space-between;margin-top:3.4vh;padding-top:1
 body.showFilm,body.showFilm #view{background:#000}body.showFilm #view{object-fit:contain}
 body.showFilm :is(#veil,#region,#msg,#hud,#touch,#menu,#home){display:none!important}
 #screening{position:fixed;inset:0;z-index:60;margin:auto;width:min(100vw,177.77778vh);height:min(56.25vw,100vh);color:#fff4d6;background:linear-gradient(0deg,#000 0 7%,#0008 7.1%,transparent 25%,transparent 87%,#0004 92.9%,#000 93%)}
+.cinemaPrint{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030406;opacity:1;pointer-events:none}
+#screening:has(.cinemaPrint:not(.ready))::before{content:'缄 影　 ·　放 映 准 备 中';pointer-events:none;position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(12px,1.14vw,18px);letter-spacing:.16em;color:#d6c598}
+#screening:has(.cinemaPrint) #subtitle{bottom:6.2%}
+#screening:has(.cinemaPrint) #filmSkip{text-shadow:0 2px 6px black}
 #filmWord{position:absolute;left:8%;top:19%;font-weight:400;text-shadow:0 2px 14px #000,0 0 5px #000}
 #filmPlace{font:clamp(11px,min(1.1vw,1.96vh),28px) Georgia,serif;letter-spacing:.25em;color:#f5d499;padding:.6em 0}
 #filmTitle{letter-spacing:.19em;font-size:clamp(20px,min(2.6vw,4.63vh),76px)}
@@ -648,6 +652,11 @@ body.showFilm :is(#veil,#region,#msg,#hud,#touch,#menu,#home){display:none!impor
 #menu.atelier.outfit .items .etch{height:min(4.72vw,calc(var(--tile) - 2.02em));width:min(4.72vw,calc(var(--tile) - 2.02em))}
 @media(min-width:1030px){.handR small{right:auto;left:.12em;text-align:left}.handL small{left:auto;right:.12em}.relicCell.handL small,.relicCell.handR small{max-width:calc(var(--u)*1.73)}}
 @media(max-width:720px) and (max-aspect-ratio:114/100){#menu.atelier.outfit .items .etch{width:min(10vw,48px);height:min(10vw,48px)}#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{--tile:70px}}
+#menu .difficultyDial.journeyOath{grid-template-columns:repeat(4,minmax(0,1fr))}
+#menu .originStart{display:flex;align-items:center;gap:1.3em;font-size:clamp(13px,1.52vh,18px);color:#d1bd92;margin:.56em 0}
+#menu .originStart select{flex:1;min-width:0;color:#f8deb2;border:1px solid #a89465a3;background:#151814;padding:.49em .65em;font:inherit;color-scheme:dark}
+#menu .originStart select:focus-visible{outline:1px solid #efcc7a;outline-offset:2px}
+#menu .startWarning{color:#ceb48a;margin:.74em 0}
 
 /* Full-width film library. The viewing aperture always matches the camera. */
 body.cinematheque{--ash:#93948e;--ink:#090d10;--gold:#d6b47b;--fine:#daba812e;--ghost:#afa99d;background:var(--ink);color:#ede6d8}
@@ -739,8 +748,8 @@ body.cinematheque :is(#msg,#hud,#menu,#home,#region,#veil){display:none!importan
 @media(max-width:900px) and (orientation:landscape){
  #museum{grid-template-columns:clamp(214px,32vw,278px) 1fr}#museum .mBrand{display:none}#mTabs{margin:6px 3% 0}#museum #mTabs button{font-size:12px}#mMenu:not(:empty){margin:1px 0}#mTitle{font-size:16px}.mEyebrow{display:none}#projection{grid-template-rows:36px 1fr auto}#museum :is(#mMenu,#mQuick) button{padding:3px 7px;font-size:12px}.mFoot{padding:5px 11px}#museum #mPlay{width:31px;height:31px;min-height:31px}#museum.immersive #projection{grid-template-rows:1fr}
 }
-#museum #mTabs button:last-child{grid-column:span 2;letter-spacing:.13em;color:#e9cd93}
-#museum #mTabs button:last-child::before{content:'◇';margin-right:.65em;color:#e6bc6f}
+#museum #mTabs button:nth-child(n+8){letter-spacing:.09em;color:#e9cd93}
+#museum #mTabs button:nth-child(8)::before{content:'◇';margin-right:.18em;color:#e6bc6f}
 #museum #mQuick #mLens{color:#ead09c}
 </style></head><body class="cinematheque"><main id="museum" aria-label="西湖之魂映像馆">
  <aside id="shelf">
@@ -812,7 +821,7 @@ window.addEventListener('error',e=>fatal(e.message+'　'+e.lineno));
 window.addEventListener('unhandledrejection',e=>fatal(e.reason?.message||String(e.reason)));
 </script>
 <script type="module">
-import('./theatre.js?v=1b30640ec704').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
+import('./theatre.js?v=cd9110e26cf7').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
 </script>
 <!-- The MIT License
 

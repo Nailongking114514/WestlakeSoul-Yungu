@@ -278,6 +278,10 @@ footer{display:flex;justify-content:space-between;margin-top:3.4vh;padding-top:1
 body.showFilm,body.showFilm #view{background:#000}body.showFilm #view{object-fit:contain}
 body.showFilm :is(#veil,#region,#msg,#hud,#touch,#menu,#home){display:none!important}
 #screening{position:fixed;inset:0;z-index:60;margin:auto;width:min(100vw,177.77778vh);height:min(56.25vw,100vh);color:#fff4d6;background:linear-gradient(0deg,#000 0 7%,#0008 7.1%,transparent 25%,transparent 87%,#0004 92.9%,#000 93%)}
+.cinemaPrint{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030406;opacity:1;pointer-events:none}
+#screening:has(.cinemaPrint:not(.ready))::before{content:'缄 影　 ·　放 映 准 备 中';pointer-events:none;position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(12px,1.14vw,18px);letter-spacing:.16em;color:#d6c598}
+#screening:has(.cinemaPrint) #subtitle{bottom:6.2%}
+#screening:has(.cinemaPrint) #filmSkip{text-shadow:0 2px 6px black}
 #filmWord{position:absolute;left:8%;top:19%;font-weight:400;text-shadow:0 2px 14px #000,0 0 5px #000}
 #filmPlace{font:clamp(11px,min(1.1vw,1.96vh),28px) Georgia,serif;letter-spacing:.25em;color:#f5d499;padding:.6em 0}
 #filmTitle{letter-spacing:.19em;font-size:clamp(20px,min(2.6vw,4.63vh),76px)}
@@ -648,6 +652,11 @@ body.showFilm :is(#veil,#region,#msg,#hud,#touch,#menu,#home){display:none!impor
 #menu.atelier.outfit .items .etch{height:min(4.72vw,calc(var(--tile) - 2.02em));width:min(4.72vw,calc(var(--tile) - 2.02em))}
 @media(min-width:1030px){.handR small{right:auto;left:.12em;text-align:left}.handL small{left:auto;right:.12em}.relicCell.handL small,.relicCell.handR small{max-width:calc(var(--u)*1.73)}}
 @media(max-width:720px) and (max-aspect-ratio:114/100){#menu.atelier.outfit .items .etch{width:min(10vw,48px);height:min(10vw,48px)}#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{--tile:70px}}
+#menu .difficultyDial.journeyOath{grid-template-columns:repeat(4,minmax(0,1fr))}
+#menu .originStart{display:flex;align-items:center;gap:1.3em;font-size:clamp(13px,1.52vh,18px);color:#d1bd92;margin:.56em 0}
+#menu .originStart select{flex:1;min-width:0;color:#f8deb2;border:1px solid #a89465a3;background:#151814;padding:.49em .65em;font:inherit;color-scheme:dark}
+#menu .originStart select:focus-visible{outline:1px solid #efcc7a;outline-offset:2px}
+#menu .startWarning{color:#ceb48a;margin:.74em 0}
 .terminus h1{font-size:clamp(40px,6.2vw,106px);letter-spacing:.16em;margin:2.7vh 0 1.4vh}
 .terminus p{margin:3vh 0;letter-spacing:.09em}
 .terminus button{max-width:84vw;width:min(350px,84vw)}
@@ -712,7 +721,7 @@ window.addEventListener('error',e=>fatal(e.message+'　'+e.lineno));
 window.addEventListener('unhandledrejection',e=>fatal(e.reason?.message||String(e.reason)));
 </script>
 <script type="module">
-import('./visit.js?v=b70f37f78ed0').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
+import('./visit.js?v=70241d6ded76').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
 </script>
 <!-- The MIT License
 
