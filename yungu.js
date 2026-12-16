@@ -102,7 +102,9 @@ function bake(){
   const o=new T.InstancedMesh(g,mats.solid,count);
   o.instanceMatrix.array.set(b.mat);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(b.tints),3);
   o.computeBoundingSphere();if(b.slips)tieSlips(o,b.slips);o.userData.r=b.r;o.userData.temporary=!!roomBatch;b.parent.add(o);
-  if(b.r)chunks.push(o)
+  if(b.r)chunks.push(o);
+  // Let the large staging arrays die as soon as their GPU layout is filled.
+  b.mat=b.params=b.tints=null
  }
  groups.clear()
 }
@@ -2318,6 +2320,28 @@ function distantBeacons(){
 }
 
 
+// ---- 02-budget.js ----
+// The campus is built in world coordinates. Static transforms are evaluated
+// when the world is baked. Only live, visible branches change between frames.
+// Camera matrices are still managed by Three, including the reflection camera.
+let campusReady=false;
+function visibleMatrices(o){
+ if(!o.visible)return;
+ if(o.matrixWorldAutoUpdate)o.updateWorldMatrix(false,false);
+ const children=o.children;
+ for(let i=0;i<children.length;i++)visibleMatrices(children[i])
+}
+function updateWorldOnce(){
+ if(!campusReady||shadowDirty||reel){
+  // A world shadow may draw static objects far outside the visible pass.
+  scene.updateMatrixWorld(true);
+  campusReady=true;scene.matrixWorldAutoUpdate=false;
+  return
+ }
+ visibleMatrices(scene)
+}
+
+
 // ---- 02-interior.js ----
 // Only the occupied floor gets a local irradiance field. Store it in one
 // texture for the whole session, including the ground shadow under a desk.
@@ -2485,6 +2509,7 @@ function initRender(){
  uni('emitters',Array.from({length:10},()=>new T.Vector4()));uni('radiance',Array.from({length:10},()=>V()));
  setTime(0);
  mats={solid:solidMaterial(true),lib:new Map(),depth:new T.MeshDepthMaterial({side:T.DoubleSide})};
+ mats.depth.colorWrite=false;
  sky=new T.Mesh(new T.SphereGeometry(1,48,24),new T.ShaderMaterial({uniforms:U,vertexShader:skyVS,fragmentShader:skyFS,side:T.BackSide,depthWrite:false,depthTest:false}));
  sky.renderOrder=-1000;sky.frustumCulled=false;scene.add(sky);
  reflectionCam=cam.clone();
@@ -2508,8 +2533,28 @@ function queuePrograms(){
  for(let material of [paint(0x767854,'grass'),sky.material,personMat,combMat,faceMaterial(),coat,post,blur]){
   pack.add(new T.Mesh(tile,material))
  }
- const ready=render.compileAsync(pack,cam,scene);
- return {ready,finish(){coat.dispose();block.dispose();pack.clear()}}
+ // Warm both the colour-buffer instanced particles and the additive
+ // variants before the first strike. Temporary instances borrow materials.
+ // Pre-link the temporal resolve as well. It first becomes visible when
+ // the game (or the fitting room) takes over from the still title screen.
+ if(aaInput)for(const m of [aaPass,aaFinal])pack.add(new T.Mesh(tile,m));
+ const warm=[];
+ for(const family of [0,1,3,4]){
+  const pool=dustMesh(family);pool.visible=false;
+  const proxy=new T.InstancedMesh(pool.geometry,pool.material,1);
+  proxy.setColorAt(0,new T.Color(1,1,1));pack.add(proxy);warm.push(proxy)
+ }
+ // Compile ribbons for the same linear colour space used in combat.
+ // Retain these materials so Three will not release the program on fade.
+ const ribbons=[ribbonMaterial(false),ribbonMaterial(true)];
+ for(const m of ribbons)pack.add(new T.Mesh(tile,m));
+ const output=render.getRenderTarget();
+ let ready;
+ try{
+  render.setRenderTarget(frameRT);
+  ready=render.compileAsync(pack,cam,scene)
+ }finally{render.setRenderTarget(output)}
+ return {ready,finish(){for(const m of ribbons)recycleRibbon(m);coat.dispose();block.dispose();for(const proxy of warm)proxy.dispose();pack.clear()}}
 }
 const densityNames=['自动','原生','2K','4K'];
 function displayPixels(){
@@ -2621,7 +2666,7 @@ function drawFrame(){
   const coverage=smooth((outer-d)/max(1.53,min(7.6,outer*.47)))*smooth((7-abs(a.p.y-cam.position.y))/1.36);
   col.set(...rgb(a.c,a.opacity*1.78*coverage*(U.uAfter.value&&a.area===surface?.461:1)))
  }
- updateInteriorField();renderFace(hero);cull();shadowPass();reflectPass();
+ updateInteriorField();renderFace(hero);cull();updateWorldOnce();shadowPass();reflectPass();
  render.setRenderTarget(frameRT);renderSamples();finishFrame(false)
 }
 function finishFrame(studio){
@@ -2642,7 +2687,7 @@ function finishFrame(studio){
 }
 function cull(){
  const p=cam.position;
- for(let c of chunks){
+ for(let c of looseChunks){
   if(!c.parent.visible)continue;
   const b=c.boundingSphere;
   c.visible=p.distanceToSquared(b.center)<(c.userData.r*renderDistance+b.radius)**2
@@ -3059,6 +3104,7 @@ function twigTexture(){
 // are never removed by a graphics setting. The reflection has its own budget.
 const packets=[],undergroundPackets=[];
 let indoorsLimit=0;
+const looseChunks=[];
 function sortScenery(){
  // All stone sections and cables in the lower vault are immobile.
  for(const o of [...under.children,...ashBelow.children]){
@@ -3126,8 +3172,10 @@ function sortScenery(){
   const center=b.center.clone().add(o.position);
   const reach=extra?min(region||extra,extra):region||1383;
   packets.push({o,burnt:o.parent===ashVeil,center,r:b.radius,reach,water:min(refl||360,reach),
-    cast:cast&&reach>87,main:true,leaf,hero,extra,box:null})
+    cast:cast&&reach>87,main:true,leaf,hero,extra,box:null});
  }
+ const indexed=new Set([...packets,...undergroundPackets].map(p=>p.o));
+ for(const o of chunks)if(!indexed.has(o))looseChunks.push(o)
 }
 function enclosedRadius(){
  if(level<0)return 74;
@@ -23999,7 +24047,7 @@ function trackLayer(){
  surface.visible=true
 }
 const nightFloor=new T.Color(.023,.051,.056);
-function waterMotion(){
+function waterMotion(pose=true){
  const p=player;
  const surface=level<0?lakeAt(p.pos.x,p.pos.z):null;
  const wet=level===0?p.pos.y<-.669:surface!==null&&p.pos.y<surface-.062;
@@ -24008,7 +24056,7 @@ function waterMotion(){
  const depth=(surface??-.623)-p.pos.y;
  p.swim=p.wet&&depth>1.045*hero.g.scale.y;
  p.waterLift=p.swim?max(0,depth-1.138*hero.g.scale.y):0;
- if(p.wet&&p.ground){
+ if(pose&&p.wet&&p.ground){
   const q=clockTime*2.876;
   hero.body.position.y+=.043*sin(q);
   if(p.swim){
@@ -24116,7 +24164,7 @@ function forgetMotion(){intent.move='';intent.left=intent.edge=0}
 function requestMotion(move){
  const p=player;
  if(phase!=='play'||ride||p.hp<=0||p.swim&&move==='roll')return false;
- intent.move=move;intent.left=move==='roll'?.274:.235;
+ intent.move=move;intent.left=move==='roll'?.285:.245;
  intent.dir.copy(movementDir());
  if(!intent.dir.lengthSq())intent.dir.set(sin(p.yaw),0,-cos(p.yaw));
  duel.queue='';duel.queueFor=0;
@@ -24134,10 +24182,10 @@ function commitMotion(dt=0){
  if(a&&!a.hit&&!(roll&&a.held&&a.stored&&!a.released))return false;
  duel.attack=null;duel.queueFor=0;duel.queue='';liftGuard();forgetMotion();
  if(!roll){
-  p.apex=p.pos.y;p.ground=false;p.vy=(p.swim?3.13:6.26)*bodyStep;p.stamina-=12;sound('step')
+  p.apex=p.pos.y;p.ground=false;p.vy=(p.swim?3.13:6.26*vitals.jumpScale)*bodyStep;p.stamina-=12;sound('step')
  }else{
   duel.lag=.68;learn('roll');p.dir.copy(intent.dir);
-  p.face=atan2(p.dir.x,-p.dir.z);p.roll=vitals.rollTime;p.inv=max(p.inv,vitals.inv+(brewActive(8)?.045:0));p.stamina-=vitals.rollCost;sound('roll')
+  p.face=atan2(p.dir.x,-p.dir.z);p.roll=p.rollSpan=vitals.rollTime;p.rollReach=vitals.rollReach;p.inv=max(p.inv,vitals.inv+(brewActive(8)?.045:0));p.stamina-=vitals.rollCost;sound('roll')
  }
  return true
 }
@@ -24155,20 +24203,22 @@ function survive(dt,running){
  }else if(p.stamina<22)battleLine('精力将尽　·　寻找浅滩',.47);
  return true
 }
-function advance(dt){
+function advance(dt,pose=true){
+ if(!(dt>0))return;
  const p=player;
  hydraulicTick(dt);
- if(duel.freeze>0){duel.freeze=max(0,duel.freeze-dt);dt*=.17}
  turnView((+keys.has('ArrowRight')-keys.has('ArrowLeft'))*dt*1.91,(+keys.has('ArrowDown')-keys.has('ArrowUp'))*dt*1.32);
+ // Contact slows only its exact duration. The camera stays live throughout.
+ if(duel.freeze>0){const held=min(dt,duel.freeze);duel.freeze-=held;dt-=held*.83}
  const alreadyRiding=!!ride;
  stepElevators(dt);updateDoors(dt);turnCatalogue(dt);fighting(dt);traceRecovery();
  if(alreadyRiding){
-  hero.g.position.copy(p.pos);hero.g.rotation.y=-p.face;animatePerson(hero,p.stride,p.speed/4.01);
+  if(pose){hero.g.position.copy(p.pos);hero.g.rotation.y=-p.face;animatePerson(hero,p.stride,p.speed/4.01)}
   return
  }
  const v=movementDir(),moving=v.lengthSq()>.01,running=moving&&(runningShift()||touchRun)&&p.stamina>2&&!duel.guard&&!duel.attack&&!duel.sip;
  p.charge=max(0,p.charge-dt);p.hurt=max(0,p.hurt-dt);p.roll=max(0,p.roll-dt);p.inv=max(0,p.inv-dt);
- intent.edge=max(0,intent.edge-dt);commitMotion(dt);
+ intent.edge=max(0,intent.edge-dt);commitMotion(dt);readyHands();
  if(!survive(dt,running))return;
  if(vitals.regen&&!p.swim&&!p.hurt&&!localWar.some(e=>e.active))p.hp=min(vitals.hp,p.hp+dt*vitals.hp*vitals.regen);
  if(!p.swim)p.stamina=clamp(p.stamina+dt*(running&&localWar.some(e=>e.active)?-11:p.roll>0||duel.lag>0?0:vitals.breath*(brewActive(4)?1.5:1)*(duel.guard?.34:1)),0,vitals.stamina);
@@ -24177,11 +24227,20 @@ function advance(dt){
  if(p.speed>1&&(indoorNow&&stairHeight(indoorNow,p.pos,p.pos.y)!=null||flightSurface(p.pos.x,p.pos.z,p.pos.y)!==null))wanted=min(wanted,3.85);
  // p.speed is gait speed, velocity stays in map units for collision.
  // Outside a fight, travel a little faster along the long avenues.
- wanted*=bodyStep*(running&&!indoorNow&&!level&&!localWar.some(e=>e.active)?1.116:1);
- if(p.roll>0)p.vel.copy(p.dir).multiplyScalar(bodyStep*(6.97+2.7*sin(p.roll*PI/vitals.rollTime))*(.59/vitals.rollTime)**1.43);
+ wanted*=bodyStep*vitals.moveScale*(running&&!indoorNow&&!level&&!localWar.some(e=>e.active)?1.116:1);
+ if(p.roll>0){
+  // The arc accelerates through the shoulder and plants at zero speed.
+  // Its span and length were locked at takeoff, even if gear changes.
+  const span=p.rollSpan||vitals.rollTime,u=clamp(1-(p.roll+dt*.5)/span);
+  const speed=(p.rollReach||vitals.rollReach)/span*(.74+3.04*u-3.78*u*u);
+  p.vel.copy(p.dir).multiplyScalar(bodyStep*speed)
+ }
  else{
-  p.vel.lerp(v.multiplyScalar(wanted),1-exp(-dt*(p.ground?21:7.5)));
-  if(moving&&!duel.guard&&!duel.attack&&!duel.focus)p.face=approachAngle(p.face,atan2(v.x,-v.z),16,dt)
+  // A stop should plant the feet. Reversals need more traction than
+  // accelerating into a run, while an airborne turn retains momentum.
+  const grip=!p.ground?8.4:!moving?39:p.vel.dot(v)<-.02?37:27;
+  p.vel.lerp(v.multiplyScalar(wanted),1-exp(-dt*grip));
+  if(moving&&!duel.guard&&!duel.attack&&!duel.focus)p.face=approachAngle(p.face,atan2(v.x,-v.z),23,dt)
  }
  forceStep(dt);
  const walk=p.vel.clone().multiplyScalar(dt);
@@ -24191,14 +24250,18 @@ function advance(dt){
  if(p.ground&&p.pos.y-h<.47){p.pos.y=h;p.apex=null}
  else{
   if(p.ground&&!p.swim&&!p.roll)intent.edge=.098;
-  p.apex=max(p.apex??p.pos.y,p.pos.y);p.ground=false;p.vy-=dt*14.61*bodyStep;p.pos.y+=p.vy*dt;
+  p.apex=max(p.apex??p.pos.y,p.pos.y);p.ground=false;
+  // Integrate the whole gravity interval. A low frame rate must not
+  // shorten a jump enough to miss a ledge reachable at high refresh.
+  const gravityStep=dt*14.61*bodyStep;
+  p.pos.y+=(p.vy-.5*gravityStep)*dt;p.vy-=gravityStep;
   if(p.pos.y<=h){
    const distance=p.apex-h;p.apex=null;
    const deepPool=level===0?h< -1.48&&waterField(p.pos.x,p.pos.z)<0&&!buildingAt(p.pos):h<(lakeAt(p.pos.x,p.pos.z)??-Infinity)-1.19;
    p.pos.y=h;
    absorbLanding(-p.vy*planScale,deepPool);
    if(distance>fatalDrop&&!deepPool){p.hp=0;revive('高处坠亡');return}
-   if(p.vy< -10*bodyStep){shake=min(.19,-p.vy*planScale*.0051);sound((!level&&h<-.63||deepPool)?'splash':'land')}p.ground=true;p.pos.y=h;p.vy=0;sound('step');commitMotion()}
+   if(p.vy< -10*bodyStep){shake=min(.19,-p.vy*planScale*.0051);sound((!level&&h<-.63||deepPool)?'splash':'land')}p.ground=true;p.pos.y=h;p.vy=0;sound('step');commitMotion();readyHands()}
  }
  p.speed=approach(p.speed,planScale*stride/dt,11,dt);
  p.travel+=stride;
@@ -24206,10 +24269,11 @@ function advance(dt){
  p.stride+=min(stride*stepRate(p.speed,stair,axis),dt*PI*(stair?4.56:4.14));
  if(floor(p.stride/PI)!==footIndex&&p.ground&&!p.roll){footIndex=floor(p.stride/PI);sound('step')}
  if(pin&&pin.layer===level&&(pin.altitude===undefined||abs(pin.altitude-p.pos.y)<1.85)&&hypot(p.pos.x-pin.x,p.pos.z-pin.z)<3.25){pin=null;toast('已抵达标记位置')}
- trackLayer();guardianTick(dt);if(phase==='cinema')return;
+ trackLayer();guardianTick(dt,pose);if(phase==='cinema')return;
+ if(!pose){waterMotion(false);return}
  const run=clamp((p.speed-3.52)/4.02);
  hero.g.position.copy(p.pos);hero.g.rotation.y=-p.face;
- animatePerson(hero,p.stride,clamp(p.speed/3.9),run,p.ground?0:1,p.roll>0?1-p.roll/vitals.rollTime:0,p.charge>0?sin(p.charge/.68*PI):0);
+ animatePerson(hero,p.stride,clamp(p.speed/3.9),run,p.ground?0:1,p.roll>0?1-p.roll/(p.rollSpan||vitals.rollTime):0,p.charge>0?sin(p.charge/.68*PI):0);
  hero.shade.position.y=h+.046;hero.chest.rotation.x+=p.hurt*.6;waterMotion()
 }
 // These volumes shorten only the boom. Near a hanging root or a sculpted
@@ -24264,7 +24328,7 @@ function followCam(dt,snap=false){
  // Offset the boom towards the weapon side. First check the short shoulder
  // segment so a corner cannot put the complete camera behind a wall.
  let focus=V(p.pos.x,camHeight,p.pos.z);
- for(let i=0;i<5;i++){
+ for(let i=0;i<5&&(shoulderBias||focusLift);i++){
   let q=focus.clone().add(V(cos(a)*shoulderBias*.2,focusLift*.2,sin(a)*shoulderBias*.2));
   if(cameraFail(q))break;
   focus=q
@@ -24279,7 +24343,7 @@ function followCam(dt,snap=false){
  camDist=t<camDist||snap?t:approach(camDist,t,9.5,dt);
  cam.position.copy(focus).addScaledVector(behind,camDist);
  cam.position.y=max(p.pos.y+.32*bodyStep,cam.position.y);if(p.wet)cam.position.y=max(level<0?(lakeAt(p.pos.x,p.pos.z)??p.pos.y)+.085:-.464,cam.position.y);
- if(shake>.001)cam.position.y+=sin(clockTime*64)*shake*bodyStep*(save.subtle?.17:1);
+ if(!snap)impactOffset(a,immersive);
  if(r<0||immersive){
   cam.rotation.order='YXZ';cam.rotation.set(-r,-a,0);
  }else cam.lookAt(focus);
@@ -24410,6 +24474,29 @@ function getNearest(){
  if(door&&(!a||dist(door.pos,P)<best+.64))return {type:'door',door,title:(sealReason(door.id)?'已锁':door.opening?'关门':'开门')+(door.tag?'　'+door.tag:''),pos:door.pos};
  return a
 }
+let compassMarks,compassYaw=NaN,goalMarkup;
+function compassAt(yaw){
+ if(!compassMarks){
+  const parent=$('ticks'),cardinals=['北','东','南','西'];
+  compassMarks=Array.from({length:33},(_,i)=>{
+   const m=document.createElement('span');
+   m.hidden=true;
+   if(i===32){m.textContent='◆';m.style.color='#ffe996'}
+   else if(i%8===0){m.className='major';m.textContent=cardinals[i/8]}
+   else m.className='minor';
+   parent.appendChild(m);return m
+  })
+ }
+ if(compassYaw!==yaw){
+  compassYaw=yaw;
+  for(let i=0;i<32;i++){
+   const delta=wrap(i*PI/16-yaw),m=compassMarks[i],hide=abs(delta)>1.31;
+   if(hide!==m.hidden)m.hidden=hide;
+   if(!hide)m.style.left=(50+delta*38.19)+'%'
+  }
+ }
+ return compassMarks[32]
+}
 function updateUI(dt){
  let p=player;
  if(clockTime-lastHZ<.047){drawEnemyMarks();return}
@@ -24420,20 +24507,16 @@ function updateUI(dt){
  if(ride)h='◆　'+({walk:'前往电梯',board:'进入轿厢',seal:'关门',rise:ride.to>ride.at?'上行':'下行',unseal:'开门'}[ride.stage])+'　·　'+ride.lift.floorList.find(e=>e[0]===ride.to)[1];
  if(h!==lastHUD){lastHUD=h;$('action').innerHTML=h}
  combatHUD();
- const ticks=[];
- for(let i=0;i<32;i++){
-  let delta=wrap(i*PI/16-p.yaw);
-  if(abs(delta)>1.31)continue;
-  let t=i%8===0?['北','东','南','西'][i/8]:'';
-  ticks.push('<span class="'+(t?'major':'minor')+'" style="left:'+(50+delta*38.19)+'%">'+t+'</span>')
- }
- if(markedHere(pin)&&pin.layer===level&&inQi(pin)===inQi(p.pos)){
+ const arrow=compassAt(p.yaw);
+ const show=!!markedHere(pin)&&pin.layer===level&&inQi(pin)===inQi(p.pos);
+ if(arrow.hidden===show)arrow.hidden=!show;
+ if(show){
   const diff=wrap(atan2(pin.x-p.pos.x,p.pos.z-pin.z)-p.yaw),d=hypot(pin.x-p.pos.x,pin.z-p.pos.z);
-  ticks.push('<span style="color:#ffe996;left:'+clamp(50+diff*38.19,6,94)+'%">◆</span>');
-  $('bearing').textContent=(diff<-.1?'‹ ':'')+pin.name+'　'+round(d)+' m'+(Number.isFinite(pin.altitude)&&abs(pin.altitude-p.pos.y)>2.4?'　'+(pin.altitude>p.pos.y?'↑':'↓')+round(abs(pin.altitude-p.pos.y))+' m':'')+(diff>.1?' ›':'')
- }else $('bearing').textContent=!markedHere(pin)?'':pin&&inQi(pin)!==inQi(p.pos)?'跨校区标记':pin?'标记在'+(pin.layer?'地下':'地面'):'';
- $('ticks').innerHTML=ticks.join('');
- $('goals').innerHTML=controlHint>clockTime?'<kbd>W A S D</kbd> 移动　 <kbd>Shift</kbd> 短按翻滚 · 长按奔跑　 <kbd>E</kbd> 交互<br>鼠标或方向键转动视角　 <kbd>空格</kbd> 跳跃':'<span class="mainGoal">'+mainTrace().slice(0,2).join('　·　')+'　　 J 手记</span>'
+  arrow.style.left=clamp(50+diff*38.19,6,94)+'%';
+  hudText($('bearing'),(diff<-.1?'‹ ':'')+pin.name+'　'+round(d)+' m'+(Number.isFinite(pin.altitude)&&abs(pin.altitude-p.pos.y)>2.4?'　'+(pin.altitude>p.pos.y?'↑':'↓')+round(abs(pin.altitude-p.pos.y))+' m':'')+(diff>.1?' ›':''));
+ }else hudText($('bearing'),!markedHere(pin)?'':pin&&inQi(pin)!==inQi(p.pos)?'跨校区标记':pin?'标记在'+(pin.layer?'地下':'地面'):'');
+ const hint=controlHint>clockTime?'<kbd>W A S D</kbd> 移动　 <kbd>Shift</kbd> 短按翻滚 · 长按奔跑　 <kbd>E</kbd> 交互<br>鼠标或方向键转动视角　 <kbd>空格</kbd> 跳跃':'<span class="mainGoal">'+mainTrace().slice(0,2).join('　·　')+'　　 J 手记</span>';
+ if(hint!==goalMarkup){goalMarkup=hint;$('goals').innerHTML=hint}
 }
 function unlock(){
  releaseInput();if(document.pointerLockElement)document.exitPointerLock()
@@ -24469,9 +24552,10 @@ function helpMenu(){
  '<div class="twocol"><div class="keylist">'+[
  ['W A S D','移动'],['鼠标 / 方向键','转动镜头'],['滚轮','拉近或拉远'],['Shift','短按翻滚，长按奔跑'],['空格 / X','跳跃 / 慢走'],['E','开关门、交谈、呼梯与乘梯'],['V','切换第一、第三人称'],['左键 / F','轻击 / 重击，持杖轻击施法，按住 F 蓄力'],['U / 右键＋左键','副手攻击'],['3 / 4','切换主手 / 双手持握'],['右键','格挡，精确时机可削韧'],['鼠标中键 / R','锁定或解除 / 共振'],['Q / Y','余温瓶 / 澄明瓶'],['B','背包'],['C / Z','战技 / 法杖施法'],['1 / 2','上一项 / 下一项法术'],['N / G','法术与补给 / 星屑露'],['P / L','查看角色 / 一号门教学'],['M / J','校图 / 手记'],['Tab / Esc','打开行囊或返回'],['H / T','界面 / 天色'],['F11','浏览器全屏']
  ].map(([a,b])=>'<div><span>'+a+'</span><span>'+b+'</span></div>').join('')+'</div><div>'+
- difficultyDial(save.difficulty,'difficulty')+list(btn('loss','死亡遗识掉落　'+(save.loseEcho?'开':'关')),btn('xpRate','经验倍率　× '+save.xpRate),btn('subtle','战斗特效　'+(save.subtle?'低刺激':'完整')),btn('quality','画质　'+['流畅','均衡','精细'][detail]),btn('pixels','渲染　'+densityNames[save.pixels]),btn('sample','抗锯齿　'+(detail?aaNames[save.smoothAA]:'流畅档关闭')),btn('sensitivity','鼠标灵敏度　'+['低','较低','标准','高'][save.sensitivity]),btn('capture','鼠标　'+(save.freeMouse?'自由光标':'捕获转向')),btn('day','天色　'+(atQi()?'云栖长夜':climates[atTime][0])),btn('audio','声音　'+(save.sound?'开':'关')),btn('speech','剧情配音　'+['关','轻声','标准','增强'][save.speech]),btn('confirmExit','离开确认　'+(save.confirmExit?'开':'关')),btn('peace',save.peace?'模式　自由探索':'模式　迎新试炼'))+
+ inputPanel()+difficultyDial(save.difficulty,'difficulty')+list(btn('loss','死亡遗识掉落　'+(save.loseEcho?'开':'关')),btn('xpRate','经验倍率　× '+save.xpRate),btn('subtle','战斗特效　'+(save.subtle?'低刺激':'完整')),btn('quality','画质　'+['流畅','均衡','精细'][detail]),btn('pixels','渲染　'+densityNames[save.pixels]),btn('sample','抗锯齿　'+(detail?aaNames[save.smoothAA]:'流畅档关闭')),btn('capture','鼠标　'+(save.freeMouse?'自由光标':'捕获转向')),btn('day','天色　'+(atQi()?'云栖长夜':climates[atTime][0])),btn('audio','声音　'+(save.sound?'开':'关')),btn('speech','剧情配音　'+['关','轻声','标准','增强'][save.speech]),btn('confirmExit','离开确认　'+(save.confirmExit?'开':'关')),btn('peace',save.peace?'模式　自由探索':'模式　迎新试炼'))+
  '<p>实时渲染　<strong id="canvasStats">'+displayPixels()+'</strong></p><p class="muted">超采样最高以 1.5 倍边长绘制，箭头右侧是输出尺寸。2K 和 4K 按窗口比例分配像素。16∶9 下对应 2560 × 1440 和 3840 × 2160。提高分辨率会增加显存消耗，帧率下降时可改回自动。</p>'+
- '<p class="muted">'+(save.peace?'游影还在巡逻，双方无法互相伤害。切换「模式」可恢复战斗。':'新旅途从一号门开始。按 L 查看入校试炼或跳过并获得同等奖励，J 可按难度查看区域与首领。书院东门的学长可以绕过。')+'</p><p class="muted">开启死亡掉落后，可按 M 追踪遗识并靠近拾回。拾回前再次死亡会失去前一份。经验与主线物品始终保留。自由光标模式下，按住 Alt 加左键拖动视角。捕获模式下，单击画面可以重新捕获。按 Tab 释放鼠标。长按 Shift 奔跑，避免误按 Ctrl＋W 关闭标签页。安全时自动保存位置。乘梯、涉水、战斗或腾空时从最近的余烬出发。手动存档可导出到其他浏览器。干地落差超过 11 米会丧命。深水可缓冲坠落，但游泳会持续消耗精力，耗尽后损失生命。正常退出请先保存并返回标题。</p>'+btn('resume',wasHome?'返回标题':'继续探索','primary')+'</div></div>','wide')
+ '<p class="muted">'+(save.peace?'游影还在巡逻，双方无法互相伤害。切换「模式」可恢复战斗。':'新旅途从一号门开始。按 L 查看入校试炼或跳过并获得同等奖励，J 可按难度查看区域与首领。书院东门的学长可以绕过。')+'</p><p class="muted">开启死亡掉落后，可按 M 追踪遗识并靠近拾回。拾回前再次死亡会失去前一份。经验与主线物品始终保留。自由光标模式下，按住 Alt 加左键拖动视角。捕获模式下，单击画面可以重新捕获。按 Tab 释放鼠标。装备重量包括右手、备用、左手和护甲。负重达到 70% 时移动变慢、翻滚变短、跳跃降低，耐力和力量可提高上限。长按 Shift 奔跑，避免误按 Ctrl＋W 关闭标签页。安全时自动保存位置。乘梯、涉水、战斗或腾空时从最近的余烬出发。手动存档可导出到其他浏览器。干地落差超过 11 米会丧命。深水可缓冲坠落，但游泳会持续消耗精力，耗尽后损失生命。正常退出请先保存并返回标题。</p>'+btn('resume',wasHome?'返回标题':'继续探索','primary')+'</div></div>','wide');
+ installRates()
 }
 function interact(){
  if(phase!=='play'||ride)return;const p=getNearest();if(!p){toast('靠近门、电梯、人物或发光物再按 E');return}
@@ -24903,20 +24987,21 @@ function drawMap(){
 // A tap commits on release. Holding either Shift only changes gait. Time
 // stamps keep a tap a tap even when a shader stalls the next animation frame.
 const gripShift={since:-1,held:false},holdDelay=185;
+function shiftWindow(){return save.runAfter??holdDelay}
 function shiftPress(e){
  if(gripShift.since>=0)return;
  gripShift.since=e.timeStamp;gripShift.held=false
 }
 function runningShift(){
  if(gripShift.since<0||!(keys.has('ShiftLeft')||keys.has('ShiftRight')))return false;
- if(performance.now()-gripShift.since>=holdDelay)gripShift.held=true;
+ if(performance.now()-gripShift.since>=shiftWindow())gripShift.held=true;
  return gripShift.held
 }
 function shiftRelease(e){
  if(keys.has('ShiftLeft')||keys.has('ShiftRight')||gripShift.since<0)return;
  const elapsed=e.timeStamp-gripShift.since;
  gripShift.since=-1;gripShift.held=false;
- if(phase==='play'&&elapsed>=0&&elapsed<holdDelay&&!e.altKey&&!e.ctrlKey&&!e.metaKey)dodge()
+ if(phase==='play'&&elapsed>=0&&elapsed<shiftWindow()&&!e.altKey&&!e.ctrlKey&&!e.metaKey)dodge()
 }
 // Samples picked up while a pointer is being re-centred by the browser
 // must not become a turn. Keep no inertia, even over tab or menu changes.
@@ -24927,7 +25012,7 @@ function resetSight(){
 }
 function releaseInput(){
  forgetMotion();keys.clear();gripShift.since=-1;gripShift.held=false;resetSight();
- liftGuard();duel.queueFor=0;duel.queue='';touchX=touchZ=0;touchRun=false;
+ endGuard();duel.queueFor=0;duel.queue='';touchX=touchZ=0;touchRun=false;
  if(typeof touchContact!=='undefined'){touchContact.heavy=false;touchContact.move=touchContact.look=-1}
  if($('pad'))$('pad').firstElementChild.style.transform='none'
 }
@@ -24936,7 +25021,8 @@ function turnView(yaw,pitch){
  sight.manual=clockTime;
  if(ride)ride.manualLook=true;
  if(duel.focus){
-  sight.hOffset=wrap(sight.hOffset+yaw);
+  // Keep the locked target within view even during a fast flick.
+  sight.hOffset=clamp(sight.hOffset+yaw,-.49,.49);
   player.yaw=wrap(sight.lastAngle+sight.hOffset)
  }else player.yaw=wrap(player.yaw+yaw);
  player.pitch=clamp(player.pitch+pitch,-1.19,1.18)
@@ -24946,7 +25032,7 @@ function look(dx,dy,source='touch',now=performance.now()){
  if(!Number.isFinite(length)||!length||phase!=='play'||document.hidden)return false;
  if(source==='lock'){
   if(now<sight.until)return false;
-  const d=now-sight.last;sight.last=now;
+  const d=max(0,now-sight.last);sight.last=max(sight.last,now);
   // Discard a lone warp after a pause and extreme single reports. Limit
   // total motion by elapsed real time to tolerate high polling-rate mice.
   if(length>190||(d>145&&length>61))return false;
@@ -24954,8 +25040,8 @@ function look(dx,dy,source='touch',now=performance.now()){
   const scale=min(1,sight.credit/length);
   sight.credit=max(0,sight.credit-length);dx*=scale;dy*=scale
  }else if(length>480)return false;
- const scale=source==='touch'?1:[.57,.78,1,1.26][save.sensitivity]||1;
- turnView(dx*.00258*scale,dy*.00226*scale);return true
+ const x=axisRate('lookX')*.01,y=axisRate('lookY')*.01;
+ turnView(dx*.00258*x,dy*.00226*y*(save.invertLook?-1:1));return true
 }
 function trackFoe(dt){
  const e=duel.focus,p=player;
@@ -25027,7 +25113,7 @@ function command(str){
  if(k==='sample'){if(detail)save.smoothAA=(save.smoothAA+1)%aaNames.length;else{detail=save.quality=1;save.smoothAA=0}resize();drawFrame();writeSave();helpMenu()}
  if(k==='pixels'){save.pixels=(save.pixels+1)%densityNames.length;resize();drawFrame();writeSave();helpMenu()}
  if(k==='quality'){detail=(detail+1)%3;save.quality=detail;resize();drawFrame();writeSave();helpMenu()}
- if(k==='sensitivity'){save.sensitivity=(save.sensitivity+1)%4;writeSave();helpMenu()}
+ if(k==='frameMeter'||k==='resetRates'||k==='invertLook')changeControls(k);
  if(k==='confirmExit'){save.confirmExit=!save.confirmExit;protectSession(!wasHome);writeSave();helpMenu()}
  if(k==='capture'){save.freeMouse=!save.freeMouse;writeSave();helpMenu()}
  if(k==='speech'){save.speech=(save.speech+1)%4;writeSave();helpMenu()}
@@ -25134,8 +25220,8 @@ function setupUI(){
   }
   if(e.button===1){aimFoe();return}
   if(e.button===0&&e.altKey){if(!document.pointerLockElement)drag={x:e.clientX,y:e.clientY};return}
-  if(e.button===0){strike(false,duel.guard&&leftWeapon(record())>=0);if(document.pointerLockElement!==canvas)requestLook()}
-  if(e.button===2)watchGuard()
+  if(e.button===0){strike(false,brace.held&&leftWeapon(record())>=0);if(document.pointerLockElement!==canvas)requestLook()}
+  if(e.button===2)pressGuard()
  });
  document.addEventListener('pointerlockchange',()=>{
   const on=document.pointerLockElement===canvas,wasLocked=mouseLock;
@@ -25144,12 +25230,12 @@ function setupUI(){
   if(!on&&wasLocked&&phase==='play')pauseMenu()
  });
  document.addEventListener('pointerlockerror',()=>{if(phase==='play')toast('按住 Alt 加左键拖动或用方向键转动视角')});
- window.addEventListener('mouseup',e=>{if(e.button===2)liftGuard();if(e.button===0)drag=null});
+ window.addEventListener('mouseup',e=>{if(e.button===2)endGuard();if(e.button===0)drag=null});
  canvas.addEventListener('mouseleave',()=>{if(!document.pointerLockElement)drag=null});
  window.addEventListener('mousemove',e=>{
   if(phase!=='play')return;
   if(e.sourceCapabilities?.firesTouchEvents)return;
-  if(document.pointerLockElement===canvas&&mouseLock)look(e.movementX,e.movementY,'lock');
+  if(document.pointerLockElement===canvas&&mouseLock)look(e.movementX,e.movementY,'lock',e.timeStamp);
   else if(drag){
    if(!(e.buttons&1)||!e.altKey){drag=null;return}
    look(e.clientX-drag.x,e.clientY-drag.y,'drag');drag.x=e.clientX;drag.y=e.clientY
@@ -25326,6 +25412,63 @@ function listenRoom(){
   waitingSound=t+betweenEar(busy?7.33:4.17,tag==='mute'?16.2:10.911)
  }
  return true
+}
+
+
+// ---- 15-preferences.js ----
+// Input preferences belong to the device. Preserve old four-step mouse
+// presets when a profile is opened for the first time after the update.
+const axesSpec={
+ lookX:['水平灵敏度',25,250,1,'%'],lookY:['垂直灵敏度',25,250,1,'%'],
+ runAfter:['Shift 长按分界',120,300,5,' ms'],impactGain:['命中震感',0,150,5,'%']
+};
+function axisRate(k,s=save){return s[k]??([57,78,100,126][s.sensitivity]||100)}
+function cleanControls(s){
+ for(const [k,[,lo,hi]] of Object.entries(axesSpec)){
+  if(!Number.isInteger(s[k])||s[k]<lo||s[k]>hi)s[k]=k==='runAfter'?holdDelay:k==='impactGain'?100:axisRate(k,{sensitivity:s.sensitivity})
+ }
+ s.invertLook=s.invertLook===true;s.frameMeter=s.frameMeter===true
+}
+function controlsToKeep(){
+ return {lookX:axisRate('lookX'),lookY:axisRate('lookY'),runAfter:shiftWindow(),impactGain:save.impactGain??100,invertLook:save.invertLook,frameMeter:save.frameMeter}
+}
+function inputPanel(){
+ const values=controlsToKeep();
+ const rows=Object.entries(axesSpec).map(([key,[caption,lo,hi,step,unit]])=>
+  '<label class="axisControl"><span>'+caption+'</span><input type="range" data-rate="'+key+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+values[key]+'" aria-label="'+caption+'"><output>'+values[key]+unit+'</output></label>').join('');
+ return '<section class="inputPanel"><h3>操控手感</h3>'+rows+
+ '<small>Shift 短按松开翻滚，超过分界时间开始奔跑。震感调为 0 可关闭命中时的镜头振动。</small>'+
+ '<div class="axisTools">'+btn('invertLook','反转纵轴　'+(save.invertLook?'开':'关'))+btn('frameMeter','显示帧率　'+(save.frameMeter?'开':'关'))+btn('resetRates','重置手感')+'</div></section>'
+}
+function installRates(){
+ for(const input of $('menu').querySelectorAll('input[data-rate]')){
+  input.oninput=()=>{
+   const k=input.dataset.rate;
+   save[k]=input.valueAsNumber;
+   input.nextElementSibling.textContent=save[k]+axesSpec[k][4]
+  };
+  input.onchange=()=>writeSave()
+ }
+}
+function changeControls(k){
+ if(k==='invertLook'||k==='frameMeter')save[k]=!save[k];
+ else if(k==='resetRates')Object.assign(save,{sensitivity:2,lookX:100,lookY:100,invertLook:false,runAfter:holdDelay,impactGain:100});
+ else return;
+ writeSave();helpMenu()
+}
+let rateLast=0,rateTotal=0,rateCount=0;
+function sampleFrame(raw){
+ const el=$('rateHud');if(!el)return;
+ if(!save.frameMeter||phase!=='play'){
+  if(!el.hidden)el.hidden=true;
+  if(rateCount||rateLast)rateLast=rateTotal=rateCount=0;return
+ }
+ if(raw>0&&raw<.75){rateTotal+=raw;rateCount++}
+ if(rateCount&&(!rateLast||rateTotal>=.55)){
+  rateLast=rateTotal/rateCount;
+  el.textContent=round(1/rateLast)+' FPS  ·  '+(rateLast*1000).toFixed(1)+' ms';
+  el.hidden=false;rateTotal=rateCount=0
+ }
 }
 
 
@@ -26214,10 +26357,10 @@ function foundPiece(g,set,glow,art){
 // Checkpoints contain data only. Menus never render player-supplied HTML.
 let archivePerson=0,pendingLeaf=null,offer=null;
 function anchor(){
- const p=player,b=buildingAt(p.pos),unsafe=ride||p.wet||!p.ground||p.hp<=0||closestCar(.31)||enemies.some(e=>e.active&&e.hp>0);
+ const p=player,b=buildingAt(p.pos),unsafe=ride||p.wet||!p.ground||p.hp<=0||closestCar(.31)||localWar.some(e=>e.active&&e.hp>0);
  const label=unsafe?'真理余烬':b?b.name+' · '+shortId(b,floorHere(b,p.pos.y)):zoneText||'云谷校区';
  return {stamp:Date.now(),label,potion:[duel.boon,duel.potency],dew:duel.dew,route:unsafe?null:[...p.pos.toArray(),level,p.yaw,p.pitch,p.hp,p.fp,p.stamina,duel.heals],
-  doors:[...openDoors],swings:[...openDoors].map(q=>leafSwing.get(q)||0),down:enemies.filter(e=>e.hp<=0).map(e=>e.id)}
+  doors:[...openDoors],swings:[...openDoors].map(q=>leafSwing.get(q)||0),down:[...fallenHere]}
 }
 function restoreAnchor(mark){
  const a=mark?.route;
@@ -26243,7 +26386,7 @@ function restoreAnchor(mark){
   duel.boon=mark.potion[0];duel.potency=clamp(mark.potion[1],0,135)
  }else{duel.boon=-1;duel.potency=0}
  duel.dew=Number.isInteger(mark.dew)?clamp(mark.dew,0,2+(record().stock.azure||0)):2;duel.heals=clamp(round(heals),0,3+(record().stock.brew||0));player.inv=1.75;
- if(Array.isArray(mark.down))for(let id of mark.down){let e=spectres.get(id);if(e&&(!e.boss||record().defeats[id]))e.hp=0}
+ if(Array.isArray(mark.down))for(let id of mark.down){let e=spectres.get(id);if(e&&(!e.boss||record().defeats[id])){e.hp=0;fallenHere.add(e.id)}}
  landedAtCinders(null);followCam(0,true);return true
 }
 function bookKey(slot,n=archivePerson){
@@ -26319,7 +26462,7 @@ function inscribe(i){
  }catch{shelf('浏览器存储空间不足或未授权。旧存档仍保留。')}
 }
 function readBook(book){
- const preferences={speech:save.speech,loseEcho:save.loseEcho,xpRate:save.xpRate,subtle:save.subtle,confirmExit:save.confirmExit,quality:save.quality,pixels:save.pixels,smoothAA:save.smoothAA,sensitivity:save.sensitivity,sound:save.sound,freeMouse:save.freeMouse};
+ const preferences={...controlsToKeep(),speech:save.speech,loseEcho:save.loseEcho,xpRate:save.xpRate,subtle:save.subtle,confirmExit:save.confirmExit,quality:save.quality,pixels:save.pixels,smoothAA:save.smoothAA,sensitivity:save.sensitivity,sound:save.sound,freeMouse:save.freeMouse};
  if(save.born)writeSave();
  save={...book,...preferences};setTime(save.time);recalc(true);dress(hero,record());
  for(let s of [...liveFloors.values()])removeSpace(s);
@@ -27006,10 +27149,11 @@ function studyQuote(x=offer){
  return {lvl,amount,change,still,next,stats,after:numbers({...x.r,stats,lvl})}
 }
 function studyStats(q,only=false){
- const entries={hp:'生命上限',fp:'专注上限',stamina:'精力上限',breath:'精力恢复',light:'轻击',heavy:'重击',stagger:'削韧',sorcery:'术式威力',focus:'澄明瓶效力',gold:'遗识倍率'};
+ const entries={hp:'生命上限',fp:'专注上限',stamina:'精力上限',breath:'精力恢复',capacity:'负重上限',mobility:'行动状态',light:'轻击',heavy:'重击',stagger:'削韧',sorcery:'术式威力',focus:'澄明瓶效力',gold:'遗识倍率'};
  const show=v=>round(v*1000)/1000;
  return Object.entries(entries).filter(([k])=>Number.isFinite(vitals[k])&&Number.isFinite(q.after[k])&&(!only||vitals[k]!==q.after[k])).map(([k,t])=>{
-  const live=show(vitals[k]),next=show(q.after[k]);
+  const fmt=k==='mobility'?n=>burdenNames[n]:show;
+  const live=fmt(vitals[k]),next=fmt(q.after[k]);
   return '<div class="'+(live!==next?'sAccent':'')+'"><span>'+t+'</span><span>'+live+'</span><b>'+(live===next?'·':'→　'+next)+'</b></div>'
  }).join('')
 }
@@ -27232,7 +27376,7 @@ function availableAction(e,d){
  }
  return k
 }
-function updateFoe(e,P,dt,was){
+function updateFoe(e,P,dt,was,pose=true){
  const b=e.g.position;
  const d=dist(P,b),delta=P.clone().sub(b);delta.y=0;
  e.gap=max(0,e.gap-dt);e.hit=max(0,e.hit-dt);e.quiet+=dt;
@@ -27248,7 +27392,7 @@ function updateFoe(e,P,dt,was){
   if(e.score)clearScore(e);
   e.stun=max(0,e.stun-dt);
   if(!e.stun)e.poise=e.stance;
-  residentPose(e,e.stride,0,e.hit,0,smooth(e.stun/.34));return
+  if(pose)residentPose(e,e.stride,0,e.hit,0,smooth(e.stun/.34));return
  }
  if(e.quiet>(e.boss&&!sightseeing()?3.67:4.51))e.poise=min(e.stance,e.poise+dt*(e.boss?!sightseeing()?23.7:18.11:10.9));
  if(e.boss&&!e.secondAct&&e.hp<=e.life*e.threshold){
@@ -27263,7 +27407,7 @@ function updateFoe(e,P,dt,was){
  if(e.nests?.length)tickNests(e,dt);
  if(e.change>0){
   e.change=max(0,e.change-dt);
-  residentPose(e,e.stride,0,0,sin(e.change*PI/(e.phaseTime||1.316))*.793);
+  if(pose)residentPose(e,e.stride,0,0,sin(e.change*PI/(e.phaseTime||1.316))*.793);
   return
  }
  if(e.score)attackStep(e,dt);
@@ -27294,7 +27438,7 @@ function updateFoe(e,P,dt,was){
  const m=clamp(moved/max(.001,dt*2.44*bodyStep));
  e.stride+=moved*planScale*(e.crawl?5.86:2.94);
  const cast=e.score?smooth(clamp(e.score.age/e.score.cast)*1.22)*(1-smooth((e.score.age/e.score.cast-.89)*8.71)):0;
- residentPose(e,e.stride,m,e.hit,cast)
+ if(pose)residentPose(e,e.stride,m,e.hit,cast)
 }
 function homeDistant(e,p){return e.elite||e.boss||dist(p,e.home)>e.alert-.91}
 // A roll across the edge shouldn't erase a phase. Breaking sight or
@@ -27307,7 +27451,7 @@ function holdGround(e,dt,near,covered,peaceful){
  e.leftArena+=dt;
  return e.leftArena<retreatTime(e)
 }
-function guardianTick(step){
+function guardianTick(step,pose=true){
  const P=player.pos;
  sortWar(P);shiftDebris(step);
  const peaceful=save.peace||justArrived()||inSanctum()||ride||phase==='title'||phase==='loading'||player.hp<=0;
@@ -27323,7 +27467,7 @@ function guardianTick(step){
    e.g.visible=e.shade.visible=false;continue
   }
   const homeD=dist(P,h),was=e.active,aggro=e.aggravated>0;
-  const wake=e.boss?challengeRadius(e):aggro?26.691:was?e.alert+4.471:e.alert,visible=e.boss?48:e.feral?45:e.outside?38:e.ambush?13.57:28.92;
+  const wake=e.boss?challengeRadius(e):aggro?26.691:was?e.alert+4.471:e.alert,visible=residentRange(e);
   if(homeD>visible||e.boss&&(record().defeats[e.id]||e===guardian&&save.flags.guardian)){
    if(was)resetEnemy(e);
    e.g.visible=e.shade.visible=false;continue
@@ -27344,16 +27488,16 @@ function guardianTick(step){
   const faceVisible=!covered||e.active||d<2.63;
   e.g.visible=e.shade.visible=faceVisible;
   if(!faceVisible)continue;
-  makeResident(e);e.shade.visible=true;revealInlays(e,d);
+  makeResident(e);e.shade.visible=true;if(pose)revealInlays(e,d);
   if(!e.active){
    const striding=peaceful&&(!save.peace||phase!=='play')?0:patrolStep(e,step,d);
-   residentPose(e,striding?e.stride:clockTime*.72+e.seed,striding,0,0);continue
+   if(pose)residentPose(e,striding?e.stride:clockTime*.72+e.seed,striding,0,0);continue
   }
   if(!was&&e.boss){
    soundSeal(e,'first');save.flags['faced.'+e.id]=1;
    if(firstEncounter(e))return
   }
-  updateFoe(e,P,dt,was);
+  updateFoe(e,P,dt,was,pose);
   if(phase==='cinema')return
  }
  trimResidents();voteInSession()
@@ -27462,6 +27606,7 @@ function bestialForm(e){
  function ivoryFor(i){return i%2?0xb59a7b:0x825a46}
 }
 function residentPose(e,t,m,f,cast,slump=0){
+ impactLean(e);
  if(e.kindred){animateSpecies(e,t,m,f,cast,slump);return}
  if(e.feral){feralPose(e,t,m,f,cast,slump);return}
  const {head,chest,body,icon,limbs,seed,size,shade}=e;
@@ -28044,11 +28189,7 @@ function apparition(name,point,face,life,plan,essential=false){
  const geo=new T.BufferGeometry();
  for(let [key,src,w] of [['position',xyz,3],['uv',uv,2],['dye',dye,4],['entry',entry,3],['drift',drift,3],['timing',time,4]])geo.setAttribute(key,new T.Float32BufferAttribute(src,w));
  geo.setIndex(ix);geo.computeVertexNormals();
- const material=new T.ShaderMaterial({
-  vertexShader:reliefVS,fragmentShader:reliefFS,transparent:true,depthWrite:false,side:T.DoubleSide,
-  uniforms:{age:{value:0},dust:U.grainMap,limitGlow:{value:save.subtle?.368:1}}
- });
- material.forceSinglePass=true;
+ const material=ribbonMaterial(true);
  const mesh=new T.Mesh(geo,material);
  mesh.position.copy(point);mesh.rotation.y=-face;mesh.name=name;mesh.renderOrder=4;mesh.frustumCulled=false;
  effects.add(mesh);strikesOfLight.push({mesh,life,t:0});
@@ -29711,17 +29852,61 @@ function liftGuard(){
  duel.guard=false;duel.guardFor=0
 }
 function jumpCancel(){
- forgetMotion();clearTransient();liftGuard();Object.assign(duel,{artWait:0,spellWait:0,ward:0,freeze:0,reset:0,relax:0,attack:null,lag:0,cast:0,sip:0,chain:0,link:0,spark:0,queue:'',queueFor:0,focus:null});
+ forgetMotion();clearTransient();endGuard();impulseView.span=0;Object.assign(duel,{artWait:0,spellWait:0,ward:0,freeze:0,reset:0,relax:0,attack:null,lag:0,cast:0,sip:0,chain:0,link:0,spark:0,queue:'',queueFor:0,focus:null});
  player.charge=player.inv=player.roll=player.hurt=0;
  battleText=''
 }
 function canAct(){
  return phase==='play'&&!inSanctum()&&!ride&&!player.swim&&player.hp>0&&!player.roll&&!player.hurt&&!duel.sip&&!player.charge
 }
-function watchGuard(){
+// One intentional action may be held for the next recovery edge. A roll or
+// jump clears it. Pressing guard is tracked separately from actually blocking,
+// so holding the button cannot keep granting fresh perfect-guard windows.
+const brace={held:false,age:0};
+function pressGuard(){
+ if(phase!=='play'||brace.held)return;
+ brace.held=true;brace.age=0;
+ duel.queue='';duel.queueFor=0;readyHands()
+}
+function endGuard(){
+ brace.held=false;brace.age=0;liftGuard()
+}
+function handsWait(code){
+ if(code==='art')return duel.artWait;
+ if(code==='spell')return duel.spellWait;
+ if(code==='heavy')return 0;
+ const w=code==='off'?leftWeapon(record()):record().gear[0];
+ return isStaff(w)?duel.spellWait:0
+}
+function bufferHand(code){
+ const p=player,a=duel.attack;
+ if(phase!=='play'||p.hp<=0||p.swim||ride||intent.move||inSanctum())return true;
+ const delay=max(p.roll,p.hurt,duel.sip,p.charge),wait=handsWait(code);
+ if(!a&&!delay&&(!wait||wait>.213))return false;
+ const remaining=a?a.length-a.age:delay;
+ if(remaining<=(a?.318:.213)){
+  duel.queue=code;
+  duel.queueFor=max(a?.352:.236,wait<=remaining+.326?wait+.044:0)
+ }
+ return true
+}
+function readyHands(){
+ const s=duel,a=s.attack;
+ if((!brace.held&&!s.queueFor)||intent.move||!canAct())return;
+ if(!a&&s.queue&&s.queueFor>0&&handsWait(s.queue)<=0){
+  followBufferedStrike();return
+ }
+ if(!brace.held||s.guard||s.queueFor>0)return;
+ if(a){
+  if(!a.hit||a.finisher||a.kind||a.age<a.impact+(a.heavy?.138:.063))return;
+  s.attack=null
+ }
+ watchGuard(brace.age)
+}
+function watchGuard(elapsed=0){
  const p=player;
  if(!canAct()||duel.attack||duel.guard||p.stamina<3)return;
- duel.guard=true;duel.guardFor=duel.reset>0?vitals.perfect:0;
+ duel.guard=true;duel.guardFor=duel.reset>0?vitals.perfect:elapsed;
  p.face=duel.focus?sight.lastAngle:freeBearing();
  duel.bearing=p.face;
  if(duel.reset<=0)chime(330,.061,.19,0,'triangle',260,.012);
@@ -29755,11 +29940,7 @@ function strikeCost(base,heavy=false,off=false){
 }
 function strike(heavy=false,off=false,held=false){
  const p=player;
- if(!canAct())return;
- if(duel.attack){
-  if(duel.attack.length-duel.attack.age<.314){duel.queue=off?'off':heavy?'heavy':'light';duel.queueFor=.347}
-  return
- }
+ if(bufferHand(off?'off':heavy?'heavy':'light'))return;
  const r=record(),w=off?leftWeapon(r):r.gear[0],a=arms[w];
  if(!a){battleLine('副手未装备或正以双手持握');return}
  duel.queue='';duel.queueFor=0;
@@ -29773,10 +29954,11 @@ function strike(heavy=false,off=false,held=false){
  p.face=target?faceFoe(target):freeBearing(rangedRelic(w));
  p.stamina-=cost;
  const finisher=!heavy&&!off&&target?.stun>.16&&p.pos.distanceTo(target.g.position)<1.78*bodyStep+target.radius&&!blockedPath(p.pos,target.g.position);
- const len=finisher?.842:heavy?a[4]*1.14+.216:a[4]*(duel.link>0?.923:1);
+ const rangeAttack=rangedRelic(w);
+ const len=finisher?.842:heavy?a[4]*1.072+.181:a[4]*(duel.link>0?.859:.921);
  duel.chain=!heavy&&duel.link>0?(duel.chain+1)%3:0;duel.link=len+.54;
  if(cost)duel.lag=len*.85+.13;
- duel.attack={heavy,w,target,off,finisher,held:heavy&&held,stored:0,age:0,length:len,impact:len*(heavy?.505:.373),hit:false,face:p.face,flip:off||duel.chain===1?-1:1,
+ duel.attack={heavy,w,target,off,finisher,held:heavy&&held,stored:0,age:0,length:len,impact:len*(finisher?.373:rangeAttack?.5:heavy?.478:.339),hit:false,face:p.face,flip:off||duel.chain===1?-1:1,
   range:lengthScale*a[heavy?3:2],power:finisher?round(v.heavy*1.46):heavy?v.heavy:round(v.light*(duel.chain===2?1.19:off?.91:1)),
   stagger:round(v.stagger*(heavy?2.22:off&&isShield(w)?1.54:1)),glow:a[8]};
  rustle(.213,heavy?254:730,len*.86);
@@ -29823,6 +30005,8 @@ function resonance(){
 function fighting(dt){
  const s=duel,p=player;
  for(let t of ['reset','relax','lag','link','spark','queueFor'])s[t]=max(0,s[t]-dt);
+ if(brace.held)brace.age+=dt;
+ if(!s.queueFor)s.queue='';
  distillTick(dt);trackFoe(dt);stepSparks(dt);runRites(dt);
  if(s.guard){
   s.guardFor+=dt;
@@ -29837,19 +30021,20 @@ function fighting(dt){
  const a=s.attack;
  if(a){
   a.age+=dt;strikeWeight(a,dt);
+  // Track a locked opponent only during wind-up. Once released the
+  // strike has a committed direction and the camera can orbit freely.
+  if(s.focus&&a.target===s.focus&&!a.hit&&!a.kind&&a.age<a.impact*.78){
+   const delta=clamp(wrap(faceFoe(s.focus)-a.face),-dt*4.37,dt*4.37);
+   a.face=p.face=wrap(a.face+delta)
+  }
   incant(a);
   if(!a.hit&&a.age>=a.impact)resolveStrike(a);
-  if(a.age>=a.length){
-   s.attack=null;
-   if(!intent.move&&s.queueFor>0&&s.queue){
-    if(a.kind==='spell'&&s.queue!=='heavy'&&s.spellWait>0)s.queueFor=.412;
-    else followBufferedStrike()
-   }
-  }
- }else if(!intent.move&&s.queueFor>0&&s.queue&&s.spellWait<=0)followBufferedStrike()
+  if(a.age>=a.length)s.attack=null
+ }
 }
 function followBufferedStrike(){
  const old=duel.queue;duel.queue='';duel.queueFor=0;
+ if(old==='spell'||old==='art'){rite(old==='spell');return}
  strike(old==='heavy',old==='off',keys.has('KeyF')||touchContact.heavy)
 }
 // The shoulders, torso and wrist carry the action. The equipped model stays
@@ -29881,7 +30066,8 @@ function actionPose(a){
   if(q.off){offPose(a,q,t);return}
   if(q.finisher){a.chest.rotation.x-=sin(t*PI)*.51;a.head.rotation.x+=sin(t*PI)*.25}
   if(!q.finisher&&(rangedRelic(q.w)||q.kind==='spell'||q.pattern==='lance')&&!a.study){stavePose(a,q,t);return}
-  const rise=smooth(t/(wide?.37:.22)),release=smooth((t-(wide?.35:.19))/(wide?.36:.4)),weight=rise*(1-smooth((t-.65)/.35)),arc=(1-2*release)*q.flip;
+  const contact=q.impact/q.length||(wide?.478:.339),sweep=wide?.332:.37;
+  const rise=smooth(t/(wide?.32:.19)),release=smooth((t-contact)/sweep+.5),weight=rise*(1-smooth((t-.65)/.35)),arc=(1-2*release)*q.flip;
   a.cutPose={wide,arc,weight,release};
   a.chest.rotation.y+=weight*arc*(wide?.942:.753);
   a.chest.rotation.x-=weight*(wide?.3:.124)*release;
@@ -29894,7 +30080,7 @@ function actionPose(a){
   other.elbow.rotation.x+=weight*.59;a.head.rotation.y-=weight*arc*.53
  }
 }
-function hurtFoe(e,from,stagger,glow,parry=false){
+function hurtFoe(e,from,stagger,glow,parry=false,action=null,guarded=false){
  if(e.hp<=0)return;
  if(e.libraryKind&&from>0){
   if(e.score?.k==='sewFlesh'&&e.score.age<e.score.cast){
@@ -29903,15 +30089,15 @@ function hurtFoe(e,from,stagger,glow,parry=false){
    from*=2.42;stagger+=e.stance;rustle(.47,1576,.471)
   }
  }
- const broken=e.stun>0,power=round(from*(e.mark>0?1.26:1)*(broken?1.52+.012*record().stats[6]:1));
+ const prior=e.hp,broken=e.stun>0,power=round(from*(e.mark>0?1.26:1)*(broken?1.52+.012*record().stats[6]:1));
  e.hp=max(0,e.hp-power);e.hit=.201;e.quiet=0;
  e.poise=broken?0:max(0,e.poise-stagger);shove(e,stagger,parry);
- chime(parry?1381:238,.141,.42,0,'triangle',parry?1139:69,.009);rustle(.29,952,.211);
+ contactFeedback(e,prior,glow,parry,action,guarded,!!e.hp&&!broken&&!e.poise);
  const g=e.g.position,where=g.clone().add(V(0,e.size*.9,0));
  splinters(where,glow,parry?38:18,parry?1.14:.76);sparkLight(where,glow,3,.71,.178);
  if(parry)splashLens(where,glow,.65,.269,-.46);
  if(!e.hp){
-  clearScore(e);clearNests(e);
+  clearScore(e);clearNests(e);fallenHere.add(e.id);
   e.stun=0;e.active=false;e.fade=e.boss?1.38:.711;
   if(duel.focus===e)duel.focus=null;
   payVictory(e);return
@@ -29921,7 +30107,7 @@ function hurtFoe(e,from,stagger,glow,parry=false){
   e.warning.visible=false;e.field.visible=false;learn('break');wave(g,1.66,0xffeba7,.26);
   battleLine((parry?'完美格挡　·　':'')+'失衡　·　贴近左键处决',e.stun)
  }else if(parry)battleLine('完美格挡　·　削韧 '+stagger);
- else battleLine((broken?'失衡追击　':'命中　')+power,.72);
+ else if(broken)battleLine('失衡追击',.58);
  if(!e.boss&&!broken&&e.score&&e.wind>.32&&stagger>=26)e.score.age=max(0,e.score.age-.18);
  wave(g,.68,glow,.196)
 }
@@ -29950,6 +30136,7 @@ function incoming(e,scale=1){
  let net=max(1,round(damage*(1-vitals.guard)*(duel.ward>0?.7:1)*(brewActive(0)?.79:1)));
  if(net>=p.hp&&p.hp>1&&brewActive(11)){net=p.hp-1;duel.potency=0;duel.boon=-1;splinters(p.pos,0xffe9ae,39,.95);battleLine('逆烬　·　免去一次致命伤害')}
  p.hp=max(0,p.hp-net);p.inv=stun?.59:.118;injury=stun?.47:.117;p.hurt=stun*(hasBook(12)?.76:1);shake=stun?.125:.031;
+ deflectFeedback(e,block,stun);
  if(!block)battleLine('受击　−'+net);
  const push=e.impulse??(chief(e)?5.32:e.elite?3.42:1.77);
  kinetics.force.add(knock(p.pos,e.g.position,push*(stun?1:.23))).clampLength(0,8.166);
@@ -32512,21 +32699,38 @@ function makeResident(e){
  if(e.style!==undefined){if(residentRigs.has(e))residentRigs.set(e,clockTime);return}
  finishWork(buildResident(e))
 }
+// Predict only the next hidden rig. Keep two cache slots free for
+// unanticipated arrivals. Neither activation range nor spawn time changes.
+function residentRange(e){return e.boss?48:e.feral?45:e.outside?38:e.ambush?13.57:28.92}
+let nextScout=-1;
 function prepareResident(){
  if(phase!=='play'||document.hidden||player.hp<=0||inSanctum()||duel.attack||duel.focus||localWar.some(e=>e.active))return;
  if(!assembly){
+  const p=player;
+  const scout=residentRigs.size<11&&clockTime>=nextScout&&p.speed>.42;
+  if(scout)nextScout=clockTime+.134;
   let best=Infinity,choice=null;
   for(let e of localWar){
-   if(!e.boss||!enemyAwake(e)||e.style!==undefined||!e.hp||level!==e.layer||e.g.visible)continue;
-   const h=abs(player.pos.y-e.home.y);
-   if(h>9.14)continue;
-   const d=dist(player.pos,e.home)+h*2.43;
-   if(d<best&&d<63){best=d;choice=e}
+   if((!scout&&!e.boss)||e.style!==undefined||!e.hp||level!==e.layer||e.g.visible)continue;
+   const h=abs(p.pos.y-e.home.y);
+   if(h>9.14||!enemyAwake(e))continue;
+   const d=dist(p.pos,e.home)+h*2.43;
+   if(e.boss){
+    if(d<best&&d<63){best=d;choice=e}
+    continue
+   }
+   // A group behind the next door or just ahead in the street can
+   // otherwise force several generator jobs to finish on the same frame.
+   if(d>residentRange(e)+10||!nearWard(e,p.pos)||e.reflection!=null||e.feral)continue;
+   const toward=(e.home.x-p.pos.x)*p.vel.x+(e.home.z-p.pos.z)*p.vel.z;
+   if(toward<=0)continue;
+   const priority=70+d-(e.elite?6:0);
+   if(priority<best){best=priority;choice=e}
   }
   if(!choice)return;
   approaching=choice;assembly=buildResident(choice)
  }
- const end=performance.now()+1.92;
+ const end=performance.now()+(approaching.boss?1.92:dtAvg<.022?.92:.44);
  do{
   if(assembly.next().done){approaching=assembly=null;return}
  }while(performance.now()<end)
@@ -32865,7 +33069,7 @@ function dustMesh(n){
  const m=n>=4?new T.MeshBasicMaterial({side:T.DoubleSide}):new T.ShaderMaterial({vertexShader:veilVS,fragmentShader:veilFS,uniforms:{family:{value:n}},transparent:true,depthWrite:false,side:n===3?T.DoubleSide:T.FrontSide,blending:T.AdditiveBlending});
  m.forceSinglePass=true;
  const o=new T.InstancedMesh(geo,m,1024);
- o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;o.renderOrder=n<4?6:1;o.count=0;
+ o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.instanceColor.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;o.renderOrder=n<4?6:1;o.count=0;
  o.name=['星尘','蚀刻光痕','晶骸','风纸','血滴','残页'][n];effects.add(o);fxTypes[n]=o;return o
 }
 const fxPose=new T.Object3D(),fxTint=new T.Color(),fxDir=V();
@@ -32958,7 +33162,11 @@ function drawSparks(){
  }
  for(let o of fxTypes)if(o){
   o.visible=!!o.count;
-  if(o.visible){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true}
+  if(o.visible)for(const data of [o.instanceMatrix,o.instanceColor]){
+   // A dozen sparks need only a dozen transforms, not all 1024 slots.
+   data.clearUpdateRanges();data.addUpdateRange(0,o.count*data.itemSize);
+   data.needsUpdate=true
+  }
  }
 }
 function clearTransient(){
@@ -33844,6 +34052,30 @@ function shiverPlate(id,x,y,z,w,h,d,c,k,seed,out){
 // Swept world-space silk. All strips of a cast share one indexed draw.
 // The narrow, hot filament and the evaporating plume run on different clocks.
 const strikesOfLight=[];
+// Every live ribbon has its own age. The shader source and its last
+// program survive between swings, even if all ribbons have disappeared.
+const ribbonPool=[[],[]];
+function ribbonMaterial(relief){
+ const pool=ribbonPool[relief?1:0];
+ let m=pool.pop();
+ if(!m){
+  m=new T.ShaderMaterial({
+   vertexShader:relief?reliefVS:litTrailVertex,fragmentShader:relief?reliefFS:litTrailFragment,
+   transparent:true,side:T.DoubleSide,depthWrite:false,
+   blending:relief?T.NormalBlending:T.AdditiveBlending,
+   uniforms:{age:{value:0},dust:U.grainMap,limitGlow:{value:1}}
+  });
+  m.forceSinglePass=true;
+  m.name=relief?'异象浮雕':'武器光迹'
+ }
+ m.uniforms.age.value=0;
+ m.uniforms.limitGlow.value=save.subtle?(relief?.368:.45):1;
+ return m
+}
+function recycleRibbon(m){
+ const pool=ribbonPool[m.blending===T.AdditiveBlending?0:1];
+ if(pool.length<12)pool.push(m);else m.dispose()
+}
 const litTrailVertex=`
 attribute vec3 velocity,along;
 attribute float radius;
@@ -33922,11 +34154,7 @@ function illuminatedStroke(pigment,life,plan,name){
  for(const [key,src,width] of [['position',p,3],['velocity',wind,3],['along',tangent,3],['radius',size,1],['uv',uv,2],['tint',tints,4],['mark',clock,2]])
   geometry.setAttribute(key,new T.Float32BufferAttribute(src,width));
  geometry.setIndex(indices);
- const material=new T.ShaderMaterial({
-  vertexShader:litTrailVertex,fragmentShader:litTrailFragment,transparent:true,side:T.DoubleSide,depthWrite:false,
-  blending:T.AdditiveBlending,uniforms:{age:{value:0},limitGlow:{value:save.subtle?.45:1},dust:U.grainMap}
- });
- material.forceSinglePass=true;
+ const material=ribbonMaterial(false);
  const mesh=new T.Mesh(geometry,material);mesh.renderOrder=5;mesh.frustumCulled=false;mesh.name=name;
  effects.add(mesh);strikesOfLight.push({mesh,life,t:0})
 }
@@ -33945,7 +34173,7 @@ function followLight(dt,clear=false){
   }
   m.material.uniforms.age.value=(o.t+=dt)/o.life;
   if(clear||o.t>=o.life){
-   m.removeFromParent();m.material.dispose();m.geometry.dispose();strikesOfLight.splice(i,1)
+   m.removeFromParent();recycleRibbon(m.material);m.geometry.dispose();strikesOfLight.splice(i,1)
   }
  }
 }
@@ -34771,6 +34999,16 @@ function handCompass(r,p){
  panel.classList.toggle('dimSpell',!!why);
  panel.classList.toggle('dryA',!duel.heals);panel.classList.toggle('dryB',!duel.dew)
 }
+// Display the exact sum used by the gait solver. Never round a load just
+// under the line into the heavy band.
+function loadPercent(v){return (floor(v.load*1000+1e-7)/10).toFixed(1)+'%'}
+function carryMeter(v){
+ const cap=!canCarry(v),load=loadPercent(v);
+ const note=cap?'超出上限 '+(v.mass-v.capacity).toFixed(1)+'，先卸下其他装备。':
+  v.mobility?'行动沉重，移动变慢、翻滚变短、跳跃降低。':'负重达到 70% 后，移动、翻滚和跳跃变沉。';
+ return '<div class="carryMeter'+(v.mobility?' laden':'')+'"><div class="carryRail" aria-hidden="true"><i style="width:'+min(100,v.load*100)+'%"></i></div>'+
+  '<div class="carryText"><b>'+load+'　'+burdenNames[v.mobility]+'</b><span>临界 70%</span></div><small>'+note+'</small></div>'
+}
 function folioReadout(r,s,fit){
  const q=s.preview;
  const line=(label,value,cl='')=>'<div class="datum '+cl+'"><span>'+label+'</span><output>'+value+'</output></div>';
@@ -34788,7 +35026,9 @@ function folioReadout(r,s,fit){
   '<div class="datumGroup">'+statsCN.map((name,i)=>line(name,r.stats[i])).join('')+'</div>'+
   '<div class="datumGroup">'+resource('hp','血量','lifeblood')+resource('fp','专注值','insight')+resource('stamina','精力','breathing')+'</div>'+
   '<div class="datumGroup">'+line('装备重量',diff('mass',one,-1)+' / '+one(fit.capacity))+
-  line('负重',diff('mobility',v=>burdenNames[v],-1))+line('受击减伤',diff('guard',pct))+
+  carryMeter(fit)+line('移速',diff('moveScale',v=>round(v*100)+'%'))+line('翻滚用时',diff('rollTime',ms,-1))+
+  line('翻滚耗精',diff('rollCost',n=>n,-1))+line('起跳速度',diff('jumpScale',n=>round(100*n)+'%'))+
+  line('受击减伤',diff('guard',pct))+
   line('主手轻击',diff('light'))+line('主手重击',diff('heavy'))+line('削韧',diff('stagger'))+
   line('翻滚无敌',diff('inv',ms))+line('完美格挡',diff('perfect',ms))+'</div>'+
   '<div class="datumGroup">'+line('装订期刊',books.filter(i=>i>=0).length+' / '+books.length)+
@@ -34815,18 +35055,19 @@ function outfitMenu(){
   return badge('slot:'+k,etched(k,ref)+'<span title="'+title+'">'+name+'</span>',k===j)
  }).join('');
  const slotName=j===0?['右手武器','右手备用','左手武器'][s.holdSlot]:j===5?'期刊　'+runeNum(s.pageSlot):equipSlots[j];
- const kind=i<0?'空位':j===0?formOf(i)+'　·　重量 '+armMass(i).toFixed(1):j===5?'期刊　·　品级 '+shelfRanks[i]:'减伤 '+(outfitDefense[i]*portion[j]*100).toFixed(1)+'%';
+ const kind=i<0?'空位':j===0?formOf(i)+'　·　重量 '+armMass(i).toFixed(1):j===5?'期刊　·　品级 '+shelfRanks[i]:'重量 '+pieceMass(j,i).toFixed(1)+'　·　减伤 '+(outfitDefense[i]*portion[j]*100).toFixed(1)+'%';
  const excerpt=i<0?(j===5?'空出装订扣，期刊仍会保存在背包里。':itemDesc(j,i)):j===0?arms[i][9]:itemDesc(j,i);
+ const allowed=canCarry(candidate);
  const action=selected?'完成':tag(i)?'交换槽位':i<0?'确认卸下':'确认装备';
  stagePanel('outfit','W E S T L A K E　 /　 行 装','背包　<span class="lvl">'+slotName+'</span>',
   '<div class="slots">'+tabs+'</div>'+
   (j===5?bindingBar(s,r):j===0?gripRail(s,r,candidate):'')+
-  '<div class="armTitle"><div>'+slotName+'</div><div>持有 '+available.length+' 件</div></div>'+
+  '<div class="armTitle"><div>'+slotName+'</div><div class="carryBrief'+(candidate.mobility?' laden':'')+'">'+loadPercent(candidate)+'　'+burdenNames[candidate.mobility]+'　·　'+available.length+' 件</div></div>'+
   '<div class="items">'+(j||s.holdSlot?[...available,-1]:available).map(tile).join('')+'</div>'+
   '<section class="presented"><div class="plateFrame">'+etched(j,i,true)+'</div><div><div class="plateName">'+itemText(j,i)+info(j,i)+'</div><small>'+kind+'</small>'+
   '<p class="note" id="itDesc">'+(available.length||j!==5?excerpt:'期刊有封线。翻阅寻物线索，了解解封条件。')+'</p></div></section>'+
   (j===0&&i>=0?armGauge(i,s.preview,false,undefined,v):'')+
-  '<div class="studioActions">'+btn(selected?'closeStudio':'wear',action,'primary')+btn('atlas','寻物线索')+
+  '<div class="studioActions">'+(allowed?btn(selected?'closeStudio':'wear',action,'primary'):'<button disabled>超出上限 '+(candidate.mass-candidate.capacity).toFixed(1)+'</button>')+btn('atlas','寻物线索')+
   '<button class="inspectData" data-cmd="showData" aria-expanded="false">角色数据</button></div>');
  const menu=$('menu');
  menu.insertAdjacentHTML('beforeend',folioReadout(r,s,candidate));
@@ -35719,7 +35960,7 @@ function gripPreview(r,slot,id){
  return {...r,gear:[w,...r.gear.slice(1)],spare,left,paired:r.paired&&slot!==2&&!isBow(w)&&!isShield(w)}
 }
 function saveGrip(r,f){
- if(!f)return false;
+ if(!f||!canCarry(weighKit(f)))return false;
  Object.assign(r,{gear:f.gear,left:f.left,spare:f.spare,paired:f.paired});
  if(phase==='play'){liftGuard();duel.queue='';duel.queueFor=0;duel.lag=max(.17,duel.lag)}
  recalc();dress(hero,r);sound('note');writeSave();return true
@@ -35737,24 +35978,58 @@ function quickGrip(cmd){
  if(preview){fitting.holdSlot=0;fitting.pick=r.gear[0];outfitMenu()}
  else battleLine((twoGrip(r)?'双持　·　':'单手　·　')+itemText(0,r.gear[0]))
 }
+// Weigh carried gear in tenths. Swapping hands or taking a two-handed
+// grip must not change the load. Books and items in storage weigh nothing.
+const weaponWeights={
+ '直剑':[3.2,2.6,3.8],'大剑':[5.5,5.1,6.4],'巨剑':[8.7,7.8,10.2],
+ '刺剑':[2,1.8,2.4],'长枪':[4.1,3.7,4.9],'战斧':[5,4.2,5.8],'战锤':[6.2,5.9,7.6],
+ '短刀':[1.1,.8,1.4],'双刃':[3.6,2.9,4.5],'弓':[2.4,2.9,3.4],'弩':[3.1,4.2,5.6],
+ '盾牌':[3.4,4.1,6.2],'棍杖':[1.9,1.4,2.5],'环刃':[2.1,1.8,2.7],
+ '法杖':[2.8,2.2,3.1,2.6,3.5],'衍射仪':[4.6,5.3,4.9],'共振仪':[5.7,5.1,6.5],
+ '透射仪':[4.4,5.2,6.1],'扫描仪':[3.5,3.7,4.6],'探针':[1.7,1.4,1.8],
+ '光谱仪':[3.2,3.5,4.1],'质谱锤':[6.1,5.7,7.2],'色谱刃':[2.4,2.1,3],
+ '热分析杖':[3.7,3.1,4.3],'离心刃':[7.5,6.3,8.6],'守护臂':[3.2,3.7,4.8]
+};
+const suitWeights=[10,6.4,7.2,18,5.5,2,22];
 function armMass(id){
- if(!(id>=0)||!arms[id])return 0;
- const nominal={'短刀':1.1,'探针':1.7,'刺剑':2,'棍杖':1.9,'战斧':5,'战锤':6.2,'巨剑':8.5,'大剑':5.5,'盾牌':4.1,'环刃':2.1,'色谱刃':2.4,'守护臂':3.2,'质谱锤':6.1,'热分析杖':3.7,'离心刃':7.5,'法杖':2.8,'长枪':4.1}[formOf(id)]||3.2;
- return nominal*(weaponMeta[id].form===2?1.15:weaponMeta[id].form===1?.92:1)
+ const meta=weaponMeta[id];
+ if(!meta)return 0;
+ const base=weaponWeights[meta.kind]?.[meta.form]??3.2;
+ return (round(10*base)+(meta.legend?5:meta.seal?2+(meta.variant||0)%4:0))/10
+}
+function pieceMass(slot,id){
+ if(id<0||slot<0||slot>4)return 0;
+ if(!slot)return armMass(id);
+ const total=round(10*(suitWeights[id]??courtDress[id]?.mass??0));
+ // Rounding at the seam keeps the sum of four displayed pieces exact.
+ const seam=[0,15,60,83,100];
+ return (round(total*seam[slot]/100)-round(total*seam[slot-1]/100))/10
+}
+function weighKit(r){
+ let units=0;
+ for(const id of gripIds(r))units+=round(armMass(id)*10);
+ for(let slot=1;slot<=4;slot++)units+=round(pieceMass(slot,r.gear[slot])*10);
+ const limit=180+9*r.stats[2]+2*r.stats[3];
+ return {mass:units/10,capacity:limit/10,load:units/limit,mobility:Number(units*10>=limit*7)}
+}
+function canCarry(next,live=vitals){
+ // Old saves stay playable. Even above capacity a player can shed weight,
+ // swap equal-weight pieces or change grips without losing any equipment.
+ return next.mass<=max(next.capacity,live.mass)
 }
 function burden(v,r){
- let load=gripIds(r).reduce((sum,id)=>sum+armMass(id),0);
- for(let k=1;k<=4;k++)load+=([10,6.4,7.2,18,5.5,2,22][r.gear[k]]||courtDress[r.gear[k]]?.mass||0)*portion[k];
- const capacity=17+r.stats[2]*1.07,ratio=load/capacity;
- v.mass=load;v.capacity=capacity;v.load=ratio;v.mobility=ratio>.98?3:ratio>.74?2:ratio<.327?0:1;
- v.rollTime=[.547,.59,.669,.785][v.mobility];v.rollCost=[19,23,27,32][v.mobility];
- v.breath*=[1.08,1,.93,.81][v.mobility];
+ Object.assign(v,weighKit(r));
+ const heavy=v.mobility===1;
+ v.moveScale=heavy?.82:1;v.jumpScale=heavy?.89:1;
+ v.rollTime=heavy?.686:.548;v.rollReach=heavy?3.69:4.96;
+ v.rollCost=heavy?27:21;
+ if(heavy)v.breath*=.93;
  if(twoGrip(r)){
   v.light=round(v.light*1.12);v.heavy=round(v.heavy*1.19);v.stagger=round(v.stagger*1.23)
  }
  v.shield=Number(isShield(r.gear[0])||isShield(leftWeapon(r)));return v
 }
-const burdenNames=['轻盈','适中','沉重','超重'];
+const burdenNames=['正常','沉重'];
 function gripRail(s,r,v){
  const tags=['右手','右手备用','左手'];
  return '<div class="bookRail gripRail">'+tags.map((t,i)=>badge('mount:'+i,t,s.holdSlot===i,itemText(0,gripIds(r)[i]))).join('')+
@@ -35796,7 +36071,7 @@ function spendBreak(a){
  splitLightning(p.pos.clone().add(V(0,1.13,0)),q,glow,.073);
  flashWing(p.pos,a.face,1.92,glow,true,-1);splashLens(q,glow,.94,.49,-.42);
  sparkLight(q,glow,4.9,1.4,.44);splinters(q,glow,37,1.2);
- hurtFoe(e,a.power,a.stagger,glow);duel.freeze=.093;
+ hurtFoe(e,a.power,a.stagger,glow,false,a);
  e.stun=0;if(e.hp){e.poise=e.stance;e.cd=max(.76,e.cd)}
  chime(160,.35,.64,0,'triangle',43,.01);learn('finish');battleLine('破势处决　·　'+e.name);return true
 }
@@ -35806,6 +36081,28 @@ function spendBreak(a){
 // Screen-space signs follow the animated head (including the diving birds).
 // Filter by layer, field of view and occlusion before assigning DOM nodes.
 const crestPool=[];
+function hudText(node,value){
+ if(node.textContent!==value)node.textContent=value
+}
+// Pool slots can change owners at any time. Drive the after-image from
+// the actual target, rather than a transition left behind on the DOM node.
+function lostLife(e,bar,out){
+ const trace=e.hitTrace,dt=trace?clockTime-trace.stamp:Infinity;
+ if(dt<0||dt>=.893||!trace?.sum){
+  if(!out.hidden){
+   out.hidden=true;bar.parentElement.style.removeProperty('--lost')
+  }
+  return
+ }
+ const trail=mix(trace.from,e.hp,smooth((dt-.21)/.401));
+ bar.parentElement.style.setProperty('--lost',String(clamp(trail/e.life)));
+ out.hidden=false;
+ hudText(out,String(trace.sum));
+ const positive=trace.critical?'loss decisive':'loss';
+ if(out.className!==positive)out.className=positive;
+ out.style.opacity=1-smooth((dt-.571)/.322);
+ out.style.transform='translateY('+(-round((save.subtle?0:9)*smooth(dt/.36)))+'px)'
+}
 function chiefBar(){
  let nearest=null,best=Infinity;
  for(let e of localWar){
@@ -35819,16 +36116,17 @@ function chiefBar(){
 function crestAt(pos){
  const node=document.createElement('div');
  node.className='enemyCrest';
- node.innerHTML='<span></span><i><b></b></i><i><b></b></i><small></small>';
+ node.innerHTML='<span></span><i class="wound"><b></b></i><i><b></b></i><output class="loss" hidden></output><small></small>';
  $('enemyMarks').appendChild(node);
- return crestPool[pos]={node,name:node.firstChild,hp:node.children[1].firstChild,stance:node.children[2].firstChild,warn:node.lastChild}
+ return crestPool[pos]={node,name:node.firstChild,hp:node.children[1].firstChild,stance:node.children[2].firstChild,warn:node.lastChild,out:node.children[3]}
 }
 function drawEnemyMarks(){
  const stream=localWar,focus=duel.focus,views=[];
  cam.updateMatrixWorld();
  const sx=innerWidth,sy=innerHeight;
  if(!save.peace)for(const e of stream){
-  if(e.boss||!e.g.visible||e.hp<=0||e.layer!==level||e.fade>0)continue;
+  if(e.boss||!e.g.visible||e.layer!==level)continue;
+  if((e.hp<=0||e.fade>0)&&!(e.fade>.335&&e.hitTrace?.sum&&clockTime-e.hitTrace.stamp<.39))continue;
   const mine=e===focus,origin=e.g.position;
   const d2=cam.position.distanceToSquared(origin);
   if(d2>2025||(!mine&&!e.active&&d2>361&&e.hp>=e.life))continue;
@@ -35862,21 +36160,26 @@ function drawEnemyMarks(){
   }
   if(place<h+4||place<y-72)continue;
   slots.push({x,place,h,width});
-  const {node,name,hp,stance,warn}=crestPool[n]||crestAt(n);n++;
-  node.hidden=false;node.dataset.enemy=e.id;
-  node.className='enemyCrest'+(mine?' marked':'')+(e.elite?' superior':'');
+  const {node,name,hp,stance,warn,out}=crestPool[n]||crestAt(n);n++;
+  if(node.hidden)node.hidden=false;
+  if(node.dataset.enemy!==String(e.id))node.dataset.enemy=e.id;
+  const style='enemyCrest'+(mine?' marked':'')+(e.elite?' superior':'');
+  if(node.className!==style)node.className=style;
   node.style.width=round(width)+'px';
   node.style.opacity=mine?1:clamp(1-(d-7)*.029-(y-place)*.004,.394,.963);
   node.style.transform='translate3d('+round(x)+'px,'+round(place)+'px,0) translate(-50%,-100%)';
   const label=caption?(e.elite?'◆ ':'')+e.name:'';
   if(name.textContent!==label)name.textContent=label;
+  lostLife(e,hp,out);
   hp.style.transform='scaleX('+clamp(e.hp/e.life)+')';
   stance.style.transform='scaleX('+clamp(e.poise/max(1,e.stance))+')';
   const word=e.stun>0?'失衡':e.score?(e.score.age<e.score.cast-.2?'':e.score.age<=e.score.cast+.085?'◆ ':'')+e.score.title:'';
   if(warn.textContent!==word)warn.textContent=word;
-  warn.hidden=!mine&&!caption||!word;name.hidden=!caption
+  const quiet=(!mine&&!caption)||!word;
+  if(warn.hidden!==quiet)warn.hidden=quiet;
+  if(name.hidden===!!caption)name.hidden=!caption
  }
- while(n<crestPool.length)crestPool[n++].node.hidden=true
+ while(n<crestPool.length){const o=crestPool[n++].node;if(!o.hidden)o.hidden=true}
 }
 
 
@@ -36141,9 +36444,9 @@ function controlsTouch(){
    if(phase!=='play')return;
    if(id==='heavy')finger.heavy=true;
    e.preventDefault();b.setPointerCapture(e.pointerId);
-   ({art:()=>rite(),spell:()=>rite(true),leaf:()=>wheelSpell(1),jump:actionJump,roll:dodge,lock:aimFoe,sip:castSip,echo:resonance,light:()=>strike(),heavy:()=>strike(true,false,true),guard:watchGuard,use:interact,menu:pauseMenu,map:()=>openMap(),bag:()=>command('bag')})[id]()
+   ({art:()=>rite(),spell:()=>rite(true),leaf:()=>wheelSpell(1),jump:actionJump,roll:dodge,lock:aimFoe,sip:castSip,echo:resonance,light:()=>strike(false,brace.held&&leftWeapon(record())>=0),heavy:()=>strike(true,false,true),guard:pressGuard,use:interact,menu:pauseMenu,map:()=>openMap(),bag:()=>command('bag')})[id]()
   };
-  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{if(id==='guard')liftGuard();if(id==='heavy')finger.heavy=false}
+  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>{if(id==='guard')endGuard();if(id==='heavy')finger.heavy=false}
  }
 }
 function guideStep(){
@@ -36168,24 +36471,25 @@ function combatHUD(){
  const p=player,r=record(),a=chiefBar();
  drawEnemyMarks();
  for(let [id,k] of [['hp','hp'],['fp','fp'],['sp','stamina']])$(id).style.width=clamp(p[k]/vitals[k]*100,0,100)+'%';
- $('fight').hidden=!a;
+ if($('fight').hidden===!!a)$('fight').hidden=!a;
  if(a){
-  $('foeName').textContent=(duel.focus===a?'◇　':'')+(a===guardian?'越阶首领　':'首领　')+a.name+(a.secondAct?'　Ⅱ':'');
+  hudText($('foeName'),(duel.focus===a?'◇　':'')+(a===guardian?'越阶首领　':'首领　')+a.name+(a.secondAct?'　Ⅱ':''));
+  lostLife(a,$('bossLife'),$('bossLoss'));
   $('bossLife').style.width=clamp(a.hp/a.life*100,0,100)+'%';
   $('bossBalance').style.width=clamp(a.poise/a.stance*100,0,100)+'%';
-  $('warning').textContent=explainStrike(a)
+  hudText($('warning'),explainStrike(a));
  }
- let mark=$('reticle');mark.hidden=!duel.focus;
+ let mark=$('reticle');if(!duel.focus&&!mark.hidden)mark.hidden=true;
  if(duel.focus){
   const q=aimOnBody(duel.focus);
   cam.updateMatrixWorld();q.project(cam);
-  mark.hidden=q.z>1;mark.style.left=(.5+.5*q.x)*100+'%';mark.style.top=(.5-.5*q.y)*100+'%'
+  if(mark.hidden!==(q.z>1))mark.hidden=q.z>1;mark.style.left=(.5+.5*q.x)*100+'%';mark.style.top=(.5-.5*q.y)*100+'%'
  }
- const st=(duel.potency>0?draughtTable[duel.boon][0]+' '+Math.ceil(duel.potency)+'s　':'')+'等级 '+r.lvl+'　 '+(r.lvl===maxLevel?'满级':r.xp+' / '+nextPrice()+' EXP');
+ const st=(duel.potency>0?draughtTable[duel.boon][0]+' '+Math.ceil(duel.potency)+'s　':'')+'等级 '+r.lvl+'　 '+(r.lvl===maxLevel?'满级':r.xp+' / '+nextPrice()+' EXP')+(vitals.mobility?'　·　沉重':'');
  handCompass(r,p);
  if($('statsHud').textContent!==st)$('statsHud').textContent=st;
- $('feed').textContent=duel.attack?.stored&&!duel.attack.released?'蓄力　'+round(duel.attack.stored*100)+' ％':battleUntil>clockTime?battleText:'';
- $('earned').textContent=earnedUntil>clockTime?earnedText:'';
+ hudText($('feed'),duel.attack?.stored&&!duel.attack.released?'蓄力　'+round(duel.attack.stored*100)+' ％':battleUntil>clockTime?battleText:'');
+ hudText($('earned'),earnedUntil>clockTime?earnedText:'');
  if(!r.lesson.move&&player.travel>2.6)learn('move');
  const m=guideStep();if($('practice').dataset.last!==m){$('practice').innerHTML=m;$('practice').dataset.last=m}
 }
@@ -36422,6 +36726,125 @@ function midnightFigures(b,z){
    orb([x+.126,.537,1.315+x*x*.271],[.118,.152,.116],c,3,t)
   }
  }
+}
+
+
+// ---- 16-impact.js ----
+// Contact is independent of the view angles and the character controller.
+// The short return curve is evaluated from a fixed timestamp. There is no
+// integrated camera velocity, even at a very low frame rate.
+const impulseView={at:-10,span:0,side:0,power:0};
+function kickView(power,side,span){
+ const k=impulseView;
+ if(clockTime-k.at<.045&&power<k.power)return;
+ k.at=clockTime;k.span=span;k.power=power;k.side=side
+}
+function impactOffset(yaw,immersive){
+ const gain=clamp((save.impactGain??100)/100,0,1.5)*(save.subtle?.17:1);
+ if(!gain)return;
+ const k=impulseView,t=clockTime-k.at;
+ let lift=shake>.001?sin(clockTime*64)*shake:0;
+ if(t>=0&&t<k.span){
+  const u=t/k.span,drift=k.power*(1-u)**2;
+  const side=k.side*drift*cos(6.7*u)*bodyStep*gain*(immersive?.4:1);
+  cam.position.x+=cos(yaw)*side;cam.position.z+=sin(yaw)*side;
+  lift+=drift*(.62*cos(8.7*u)+.51*sin(11.3*u))*(immersive?.36:1)
+ }
+ cam.position.y+=lift*bodyStep*gain
+}
+// Keep contact sparks on the near side of the receiver. Short, tapered
+// strokes and the longer falling fragments share the existing instance pool.
+function clashAt(q,axis,sign,tint,scale,metal){
+ const side=V(-axis.z,0,axis.x).multiplyScalar(sign);
+ const count=metal?11:6;
+ for(let i=0;i<count;i++){
+  const direction=side.clone().multiplyScalar(i%4?fr(1.3,3.5):fr(-2.8,-.45));
+  direction.addScaledVector(axis,fr(-.58,1.56));direction.y=fr(-1.6,3.45);
+  direction.multiplyScalar(scale);
+  const color=metal?(i%3===0?0xfff4d2:i%3===1?0xffcd75:tint):i%3?tint:0xffdeb7;
+  eject(i%2?0:1,q,direction,color,fr(.006,.013)*scale,fr(.095,.309)*scale,fr(.109,.283),9.3,0,0,q.y-.7);
+  if(i===1||i===4)etch(q,q.clone().addScaledVector(direction,.127),.007*scale,color,.096)
+ }
+}
+function contactSound(metal,arcane,strong,fracture,perfect){
+ // Physical strikes have a short low body and a separate material transient.
+ const pitch=fr(.932,1.068);
+ if(perfect){
+  chime(1481,.176,.386,0,'triangle',1256,.003);
+  chime(2243,.075,.56,.019,'sine',2112,.002);
+  rustle(.31,3079,.142)
+ }else if(arcane){
+  chime(736*pitch,.119,.214,0,'sine',246,.004);
+  rustle(.178,1984,.16)
+ }else if(metal){
+  chime(934*pitch,.15,.23,0,'triangle',472,.003);rustle(.263,2694,.128)
+ }else{
+  chime(291*pitch,.137,.14,0,'triangle',75,.003);rustle(.291,1112*pitch,.115)
+ }
+ if(strong||fracture||perfect){
+  chime(151*pitch,fracture?.263:.198,.275,.009,'sine',39,.004);
+  rustle(.219,390,.167,.019)
+ }
+ if(fracture){
+  rustle(.294,1803,.25,.051);
+  chime(508,.114,.31,.059,'triangle',96,.006)
+ }
+}
+function contactFeedback(e,prior,glow,perfect,a,guarded,fracture){
+ const amount=prior-e.hp,finisher=!!a?.finisher,strong=!!a?.heavy||finisher;
+ const magic=a?.kind==='spell'||(a&&rangedRelic(a.w));
+ const side=a?.flip||1,first=perfect||a&&!a.frozen;
+ const metal=perfect||guarded||(!magic&&(e.elite&&!e.feral||e.icon==='wheelspawn'));
+ const t=e.hitTrace||(e.hitTrace={at:-10,stamp:-10});
+ if(amount>0){
+  if(clockTime-t.stamp>.795||t.stamp>clockTime){t.sum=0;t.from=prior}
+  t.stamp=clockTime;t.sum+=amount;t.critical=finisher||fracture
+ }
+ // Incline only the visual root. No hitbox displacement or animation reset.
+ const q=e.g.position.clone(),normal=player.pos.clone().sub(q);normal.y=0;
+ const gap=normal.length();
+ if(gap>.001)normal.multiplyScalar(1/gap);else normal.set(0,0,1);
+ t.at=clockTime;t.side=side;
+ t.recoil=(fracture?.189:perfect?.149:strong?.108:.067)*(e.boss?.29:e.elite?.61:1)*(guarded?.5:1);
+ t.bearing=atan2(normal.x,normal.z);
+ if(!first){
+  if(!a)contactSound(metal,magic,strong,fracture,false);
+  return
+ }
+ if(a)a.frozen=true;
+ const pause=perfect?.061:finisher?.093:magic?.014:fracture?.077:guarded?.024:strong?.061:.034;
+ duel.freeze=max(duel.freeze,pause);
+ const force=perfect?.062:finisher?.086:magic?.014:fracture?.076:guarded?.027:strong?.057:.031;
+ kickView(force,side,strong||perfect||fracture?.158:.115);
+ contactSound(metal,magic,strong,fracture,perfect);
+ if(perfect){
+  q.copy(player.pos).addScaledVector(normal,-.531*bodyStep);q.y+=1.138*bodyStep
+ }else{
+  q.addScaledVector(normal,min(gap*.45,(e.radius||.38)*.855));
+  q.y+=e.aimHeight||e.size
+ }
+ clashAt(q,normal,side,perfect?0xffdb94:glow,fracture||perfect?1.39:strong?1.15:.87,metal||fracture);
+ if(fracture||perfect||finisher){
+  sparkLight(q,0xffcd85,3.6,1.15,.23);splashLens(q,0xffdea4,finisher?.94:.684,.227,.42*side)
+ }
+}
+function deflectFeedback(e,block,stun){
+ if(!block){kickView(.052,-1,.163);return}
+ const dir=e.g.position.clone().sub(player.pos);dir.y=0;dir.normalize();
+ const pt=player.pos.clone().addScaledVector(dir,.49*bodyStep);pt.y+=1.136*bodyStep;
+ kickView(stun?.078:.035,-1,stun?.182:.109);
+ contactSound(true,false,false,!!stun,false);
+ clashAt(pt,dir,-1,stun?0xff673e:0xafd9ff,stun?1.26:.867,true);
+ sparkLight(pt,stun?0xf2794e:0xffc77e,1.931,.68,.144)
+}
+function impactLean(e){
+ const v=e.hitTrace;
+ if(!v||!v.recoil||!e.hp)return;
+ const turn=e.g.rotation,t=clamp((clockTime-v.at)/.253),diff=v.bearing-turn.y;
+ turn.order='YXZ';
+ const q=v.recoil*(1-t)**2*(.42*cos(10*t)+1.16*sin(7.8*t));
+ turn.x=-cos(diff)*q;turn.z=(sin(diff)+v.side*.53)*q;
+ if(t>=1){v.recoil=0;turn.x=turn.z=0}
 }
 
 
@@ -42577,7 +43000,7 @@ function engraveCleave(p,a){
 // The first seven numbers in the archive are level-independent attributes.
 const maxLevel=630,maxAttribute=100,ratesXP=[.5,1,1.5,2,3,5,10,20];
 const statsCN=['生命','集中力','耐力','力量','敏捷','智识','感应'];
-const statText=['提高生命上限','提高专注上限与药剂回复量','提高精力与恢复','强化近身重击与架势伤害','按敏捷补正提高武器攻击力','强化仪器、重击与共振','提高遗识收益、破韧回报，感应补正与交易甄别'];
+const statText=['提高生命上限','提高专注上限与药剂回复量','提高精力与恢复，负重上限 +0.9','强化重击与削韧，负重上限 +0.2','按敏捷补正提高武器攻击力','强化仪器、重击与共振','提高遗识收益、破韧回报，感应补正与交易甄别'];
 const origins=[
  ['本科生','你似乎记得，有人在书院等你。',11,[12,11,12,11,12,12,10],'四季誓约',0x6c2e38,0xc29461,0x383a44,0xb08bbb,'均衡 · 近身'],
  ['博士生','笔记的最后一页，还有一场没做完的实验。',12,[12,14,12,8,9,16,10],'暮白观测',0xb5aaa1,0x86999e,0x354451,0x98d8d5,'智识 · 结晶'],
@@ -42633,6 +43056,7 @@ function restoreRecord(d){
  value.smoothAA=integer(value.smoothAA,0,0,2);value.pixels=integer(value.pixels,0,0,3);value.quality=integer(value.quality,1,0,2);value.time=integer(value.time,0,0,2);
  value.xpRate=ratesXP.includes(value.xpRate)?value.xpRate:1;value.subtle=value.subtle===true;
  value.loseEcho=value.loseEcho===true;value.sensitivity=integer(value.sensitivity,2,0,3);value.freeMouse=value.freeMouse===true;value.confirmExit=value.confirmExit!==false;
+ cleanControls(value);
  value.home=typeof value.home==='string'?value.home:'';
  for(let k of ['born','peace','sound'])if(typeof value[k]!=='boolean')value[k]=k!=='peace';
  const src=table(value.rpg),role=integer(src.role,0,0,origins.length-1),sex=integer(src.sex,0,0,1);
@@ -42729,7 +43153,9 @@ function equip(j,i){
  if(!Number.isInteger(j)||j<0||j>=6||!owned(j,i))return false;
  if(j===5)return bindBook(0,i);
  if(j===0)return saveGrip(record(),gripPreview(record(),0,i));
- let r=record();r.gear[j]=i;recalc();dress(hero,r);
+ const r=record(),gear=[...r.gear];gear[j]=i;
+ if(!canCarry(weighKit({...r,gear})))return false;
+ r.gear=gear;recalc();dress(hero,r);
  sound('note');writeSave();return true
 }
 function itemText(j,i){return i<0?'未装备':j===0?arms[i][0]:j===5?journals[i][0]:wardrobe[i][j-1]}
@@ -42749,7 +43175,7 @@ function readSlot(role,sex){
 }
 function takeIdentity(role,sex,look,name,skip=false,difficulty=2,landmark='south'){
  if(save.born)writeSave();
- const preferences={speech:save.speech,loseEcho:save.loseEcho,xpRate:save.xpRate,subtle:save.subtle,confirmExit:save.confirmExit,sensitivity:save.sensitivity,freeMouse:save.freeMouse,quality:save.quality,pixels:save.pixels,smoothAA:save.smoothAA,time:save.time,sound:save.sound};
+ const preferences={...controlsToKeep(),speech:save.speech,loseEcho:save.loseEcho,xpRate:save.xpRate,subtle:save.subtle,confirmExit:save.confirmExit,sensitivity:save.sensitivity,freeMouse:save.freeMouse,quality:save.quality,pixels:save.pixels,smoothAA:save.smoothAA,time:save.time,sound:save.sound};
  const destination=difficulty===0&&!skip&&trailheads.some(q=>q[0]===landmark)?landmark:'south';
  save={...newGame(),rpg:birth(role,sex),home:'south',difficulty,flags:{induction:1},fires:{south:true},...preferences,born:true,peace:false};
  ensureProgress();record().visits['fire.south']=1;
@@ -43807,6 +44233,7 @@ function wallClip(A,B,lift=bodyStep*1.01,padding=.042*bodyStep){
 }
 function rite(book=false,lightCast=false,off=false){
  const r=record(),w=off?leftWeapon(r):r.gear[0],p=player;
+ if(!lightCast&&bufferHand(book?'spell':'art'))return;
  if(!canAct()||duel.attack)return;
  if(book&&!isStaff(w)){battleLine('装备法杖后轻击或按 Z 施法');return}
  if(book&&r.stats[5]<thresholdIQ[r.spell]){battleLine('需要智识 '+thresholdIQ[r.spell]);return}
@@ -43891,12 +44318,10 @@ function baseStrike(a,e,ratio=1,pressure=1){
  if(guarded){
   const b=e.g.position.clone().addScaledVector(e.score.dir,e.size*.338);b.y+=e.aimHeight;
   sparkLight(b,0xffc07c,1.613,.792,.122);splinters(b,0xffd799,10,.61);
-  chime(721,.168,.42,0,'triangle',231,.019);
   ratio*=a.heavy?.823:.261;pressure*=a.heavy?1.171:.442
  }
- hurtFoe(e,round(a.power*ratio*ink*(brewActive(5)&&!a.kind?1.26:brewActive(6)&&a.kind?1.27:1)),round(a.stagger*pressure*press*(brewActive(1)?1.28:1)),c);
+ hurtFoe(e,round(a.power*ratio*ink*(brewActive(5)&&!a.kind?1.26:brewActive(6)&&a.kind?1.27:1)),round(a.stagger*pressure*press*(brewActive(1)?1.28:1)),c,false,a,guarded);
  if(guarded&&e.hp&&!e.stun)battleLine(a.heavy?'重击　·　撼动架势':'正面受阻　·　绕到侧后或重击',.714);
- if(!a.frozen){duel.freeze=a.heavy?.063:.033;a.frozen=true}
 }
 function bolt(a,p,target,dir,delay=0,strength=1,side=0){
  let end=target?aimOnBody(target):p.clone().addScaledVector(dir,a.range);
@@ -49140,12 +49565,17 @@ function setUpArena(){
  enemies.push(Object.assign(guardian,{id:'guardian',name:'书院学长',life:252,stance:112,power:48,prepare:1.26,reach:4.84,pace:2.81,reward:450,chips:174,radius:.696,size:1.78,alert:12.4,light:0xff9359}));
  seatOfWar();keeperRelics();clearArena(true)
 }
+// The autosave uses this set rather than walking every distant actor on
+// the campus. Permanent defeats are reinserted on every full arena reset.
+const fallenHere=new Set();
 function resetEnemy(e){
+ if(e.hitTrace)e.hitTrace=null;
  if(e.score)clearScore(e);
  if(e.nests||e.id==='examiner')clearNests(e);
  const lost=e.watch?!!save.flags[e.watch]:e.oldWrit?!!save.flags[e.ante]:(e.boss||e.sealMaster)&&(record().defeats[e.id]||e===guardian&&save.flags.guardian);
  Object.assign(e,{active:false,aggravated:0,listen:0,chill:0,bound:0,mark:0,wind:0,cd:e.boss&&!sightseeing()?.135:.37,hit:0,stun:0,hp:lost?0:e.life,poise:e.stance,quiet:0,fade:0,
   stuck:0,gap:0,turn:0,rushRest:0,lastSurge:90,reading:null,previous:'',change:0,hiddenFor:0,earlierFoot:null,earlierAim:null,memoryMark:null,leftArena:0,stride:0,recoil:0,travel:0,secondAct:false,nestLost:0,motion:'',score:null,recorded:null});
+ if(lost)fallenHere.add(e.id);else fallenHere.delete(e.id);
  if(e.force)e.force.setScalar(0);else e.force=V();
  e.g.scale.setScalar(e.size);e.g.rotation.set(0,e.look,0);e.g.position.copy(e.home);
  e.warning.visible=e.field.visible=e.g.visible=e.shade.visible=false
@@ -53899,7 +54329,7 @@ function freeBearing(aimed=false){
  if(firstPerson||aimed)return p.yaw;
  if(duel.guard)return p.face;
  const v=movementDir();
- return v.lengthSq()>.01?atan2(v.x,-v.z):p.face
+ return v.lengthSq()>.01?atan2(v.x,-v.z):p.yaw
 }
 function weightShift(q){
  const t=clamp(q.age/q.length),wide=q.heavy,cast=q.kind==='spell'||rangedRelic(q.w);
@@ -58357,7 +58787,7 @@ function variantRelic(g,i){
 
 // ---- 20-main.js ----
 const key='WestlakeSouls.yungu.eclipse.v2';
-function newGame(){return {flags:{},fires:{},pages:{},visited:{},roads:{},seen:{},home:'',cycle:0,fpLeft:null,difficulty:2,xpRate:1,loseEcho:false,subtle:false,peace:false,freeMouse:false,confirmExit:true,sensitivity:2,quality:1,smoothAA:0,pixels:0,time:0,sound:true,speech:2,rooms:{},rpg:birth(),born:false,version:2}}
+function newGame(){return {flags:{},fires:{},pages:{},visited:{},roads:{},seen:{},home:'',cycle:0,fpLeft:null,difficulty:2,xpRate:1,loseEcho:false,subtle:false,peace:false,freeMouse:false,confirmExit:true,sensitivity:2,lookX:null,lookY:null,runAfter:185,impactGain:100,invertLook:false,frameMeter:false,quality:1,smoothAA:0,pixels:0,time:0,sound:true,speech:2,rooms:{},rpg:birth(),born:false,version:2}}
 let save=newGame();
 function readSave(){
  try{const d=JSON.parse(localStorage.getItem(key));if(d?.version===2)save={...newGame(),...d,born:d.born??true}}catch{}
@@ -58407,8 +58837,13 @@ function loop(now){
  }else if(!document.hidden&&['play','title'].includes(phase)){
   clockTime+=dt;frames++;
   if(phase==='play'){
+   sampleFrame(raw);
    if(screenPending()){requestAnimationFrame(loop);return}
-   for(let left=dt;left>.00001&&phase==='play';left-=.016)advance(min(.016,left));
+   // RAF at 60 Hz used to generate a 16 ms step followed by a ~0.67 ms
+   // step. Keep bounded physics, but pose each rig only for the displayed
+   // frame. Use evenly sized steps so collision and acceleration stay stable.
+   const steps=Math.ceil(dt/.017);
+   for(let j=1;j<=steps&&phase==='play';j++)advance(dt/steps,j===steps);
    if(phase==='cinema'){requestAnimationFrame(loop);return}
    streamAt(player.pos);followCam(dt);updateUI(dt);updateSound(dt);
    if(clockTime-lastSave>3){writeSave(true);lastSave=clockTime}
