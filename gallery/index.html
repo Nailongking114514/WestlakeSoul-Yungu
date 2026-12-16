@@ -559,6 +559,95 @@ body.showFilm :is(#veil,#region,#msg,#hud,#touch,#menu,#home){display:none!impor
  #menu.atelier.identity #oathChoice .difficultyDial>button{grid-column:span 2}
  #menu.atelier.identity #oathChoice .difficultyDial>button:nth-child(n+4){grid-column:span 3}
 }
+/* Combat dial. Text never lies under the boss or over the thumb stick. */
+.etch{display:block;object-fit:contain;width:100%;height:100%;filter:drop-shadow(1px 2px 2px #000b);pointer-events:none}
+#handCompass{--u:clamp(41px,min(4.55vw,7.12vh),99px);position:absolute;bottom:calc(4vh + 3em);left:3.35vw;width:calc(var(--u)*3.2);height:calc(var(--u)*3.05);font-size:clamp(12px,1.5vh,19px);color:#ede2ca;text-align:center;text-shadow:0 2px 4px #000,0 1px 2px black}
+#handCompass:before{content:"";position:absolute;inset:-25% -44% -22% -30%;background:radial-gradient(ellipse at 44% 53%,#0609119e,#04091248 39%,transparent 71%)}
+#handCompass .moveLabel{position:absolute;bottom:calc(100% + 2.2em);padding:.4em 1.1em .45em .35em;white-space:nowrap;font-size:1.08em;text-align:left;letter-spacing:.08em;background:linear-gradient(90deg,#171615b5,#10151b75 70%,transparent);border-block:1px solid transparent;border-image:linear-gradient(90deg,#d8bd82a3,transparent) 1}
+#handCompass b{color:#f0dca4;font:normal .86em Georgia,serif}
+.moveLabel b{border-right:1px solid #d4af6996;padding:0 .62em 0 .3em;margin-right:.62em}
+#handCompass em{font:normal .8em var(--sans);color:#f1cc95;margin-left:.7em}
+.relicCell,.plateFrame,.insetBooks>span{position:relative;border:1px solid #bba372a6;background:radial-gradient(ellipse at 50% 82%,#a38b6250,transparent 75%),linear-gradient(130deg,#080b11ed,#171919af);box-shadow:inset 0 0 0 2px #18191be6,inset 0 0 0 3px #bead852d,0 2px 6px #0005}
+.relicCell{position:absolute;width:var(--u);height:var(--u);padding:3.45%}
+.relicCell:before,.plateFrame:before{position:absolute;inset:-1px;content:"";border:2px solid #e0c897a1;clip-path:polygon(0 0,18% 0,18% 15%,82% 15%,82% 0,100% 0,100% 18%,85% 18%,85% 82%,100% 82%,100% 100%,82% 100%,82% 85%,18% 85%,18% 100%,0 100%,0 82%,15% 82%,15% 18%,0 18%)}
+.relicCell small{font:inherit;position:absolute;top:calc(100% + .42em);left:50%;transform:translateX(-50%);min-width:4.3em;max-width:calc(var(--u)*1.9);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.35;padding:0 2px}
+.handL,.handR{top:32%}.handL{left:0}.handR{right:0}.handL small{transform:none;left:-.3em;text-align:left}.handR small{transform:none;left:auto;right:-.3em;text-align:right}
+.handL.onBelt .etch,.dimSpell .glyphCell .etch,.dryA .flaskA .etch,.dryB .flaskB .etch{filter:grayscale(.9);opacity:.42}
+.handL.onBelt small{opacity:.55}
+.glyphCell{top:0;left:calc(50% - var(--u)*.5)}.glyphCell small{bottom:calc(100% + .44em);top:auto;max-width:15em}
+#handCompass .glyphCell em{position:absolute;inset:auto 0 6%;margin:0}
+.flaskA{bottom:.14em;left:calc(50% - var(--u)*.5)}.flaskB{bottom:.14em;left:calc(50% + var(--u)*.59);height:calc(var(--u)*.67);width:calc(var(--u)*.67);padding:1.54%}
+.relicCell strong{font:normal 1.21em Georgia,serif;color:#ffedc7;position:absolute;right:.21em;bottom:.04em}
+.relicCell b{position:absolute;left:.29em;top:.15em}
+#handCompass .axisRune{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);font:.8em var(--sans);letter-spacing:.1em;color:#dfc488}
+@media(max-width:1050px){#handCompass{left:2.1vw;bottom:calc(5.5vh + 3.6em)}.relicCell small{font-size:11px;max-width:calc(var(--u)*1.5)}}
+@media(max-height:630px),(max-width:720px){#handCompass{bottom:5vh;--u:clamp(31px,7.3vmin,45px)}#handCompass .moveLabel{font-size:11px}}
+.touch #handCompass{bottom:calc(9vh + clamp(90px,22vmin,140px) + 13px);--u:clamp(32px,5.9vmin,60px);left:4vw}
+.touch #handCompass b,.touch #handCompass .axisRune{display:none}
+@media(max-height:560px){.touch #handCompass{bottom:calc(13vh + clamp(78px,21vmin,120px));left:1.9vw}.touch #handCompass small,.touch #handCompass .moveLabel{display:none}}
+@media(max-width:720px) and (orientation:portrait){#handCompass{left:3vw;bottom:15vh;--u:10vw}#handCompass .relicCell small{display:none}#handCompass .moveLabel{bottom:108%}.touch #handCompass{bottom:calc(9vh + 36vw);--u:9vw}}
+/* Equipment folio. Article browses inventory, the live turntable occupies
+   the negative space between it and the proposed character sheet. */
+#menu.atelier.outfit{grid-template-columns:41% 34% 25%;grid-template-rows:100%;background:linear-gradient(90deg,#0f1112ed 0%,#181817bb 38%,transparent 50%,transparent 65%,#0f1212ee 81%,#101010);align-items:center;font-size:clamp(13px,1.65vh,21px)}
+#menu.outfit #turntable{grid-column:2;grid-row:1}
+#menu.atelier.outfit article,#menu.atelier.outfit article:has(.armGauge){width:100%;grid-column:1;grid-row:1;max-height:100%;background:linear-gradient(92deg,#141719ad,#20221f47 89%,transparent);box-shadow:none;border:0;padding:2vh 1.45vw 2vh 3.4vw;scrollbar-width:thin}
+#menu.atelier.outfit article header,#menu.atelier.outfit article:has(.armGauge) header{padding-bottom:.56em;margin-bottom:.61em;gap:.89em;border-image:linear-gradient(90deg,#debe7880,#93836440) 1}
+#menu.atelier.outfit article h2,#menu.atelier.outfit article:has(.armGauge) h2{font-size:1.78em;margin:0}
+.outfit .eyebrow{font:normal .69em/1.8 Georgia,serif;letter-spacing:.1em;color:#b69d70}
+.outfit .lvl{font-size:.57em;letter-spacing:.12em}
+#menu.atelier.outfit .slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#menu.atelier.outfit article .slots button,#menu.atelier.outfit article:has(.armGauge) .slots button{display:flex;flex-direction:column;align-items:center;padding:.22em .1em .31em;text-align:center;font-size:.88em;letter-spacing:.09em}
+.outfit .slots .etch{width:clamp(26px,4.9vh,65px);height:clamp(26px,4.9vh,65px);margin-bottom:3px}
+#menu.atelier.outfit article .gripRail button,#menu.atelier.outfit article:has(.armGauge) .gripRail button{display:block;min-width:0;letter-spacing:0;font-size:.88em;padding:.42em .21em;line-height:1.48}
+.outfit .gripRail .etch{float:left;width:min(2.5vw,4vh);height:min(2.5vw,4vh);margin:0 .25em 0 .08em}
+.outfit .bookHint{font:.8em/1.52 var(--sans);letter-spacing:.03em;text-align:center;color:#bcb298}
+.outfit .bookRail small{font-size:.87em;line-height:1.5}
+#menu.atelier.outfit article .armTitle,#menu.atelier.outfit article:has(.armGauge) .armTitle{font-size:.88em;letter-spacing:.1em;border-bottom:1px solid #cead6544;margin:.51em 0 .46em;padding-bottom:.17em}
+#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,.46vw,8px);max-height:clamp(92px,20vh,340px);margin:0 0 .78em;scrollbar-color:#957a47 #11120f;scroll-padding:1px}
+#menu.atelier.outfit article .items button,#menu.atelier.outfit article:has(.armGauge) .items button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;justify-content:center;padding:.3em .22em .41em;line-height:1.25;text-align:center;font-size:.95em;border:1px solid #92866d73;background:radial-gradient(ellipse at 51% 82%,#978d6b32,transparent 77%),linear-gradient(140deg,#2829257a,#100f0ed6);box-shadow:inset 0 0 0 2px #131413db,inset 0 0 0 3px #71634630}
+#menu.atelier.outfit .items button b{position:absolute;left:3px;top:3px;color:#ffdc98;font:.82em var(--sans);background:#141005bb;padding:0 2px;text-shadow:0 1px 3px #080807}
+#menu.atelier.outfit .items .etch{width:min(4.72vw,7.59vh);height:min(4.72vw,7.59vh);margin:.05em auto .23em}
+#menu.atelier.outfit .items button small{font:.79em/1.37 var(--sans);letter-spacing:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#menu.atelier.outfit article .items button.rare{border-color:#bc995f;box-shadow:inset 0 0 18px #97672842}
+#menu.atelier.outfit article button:is(.chosen,:hover,:focus-visible):not(.close){background:radial-gradient(ellipse at 50% 96%,#a4854b61,transparent 88%),linear-gradient(119deg,#846f4257,#5549261f);color:#ffe5ae;border-color:#ddbf80;box-shadow:inset 0 0 0 2px #70593677;outline:0}
+#menu.atelier.outfit .presented{display:grid;grid-template-columns:clamp(76px,min(12.5vh,8.5vw),160px) 1fr;gap:.98em;align-items:center}
+.plateFrame{aspect-ratio:1;padding:6%;width:100%}
+.plateName{font-size:1.35em;color:#ffebc5;letter-spacing:.084em}
+.presented small{display:block;font:.88em/1.56 var(--sans);margin-top:.26em;color:#c0b298}
+#menu.atelier.outfit article #itDesc,#menu.atelier.outfit article:has(.armGauge) #itDesc{font:.91em/1.6 var(--sans);color:#d4d0c2;margin:.2em 0 .15em;letter-spacing:.032em}
+#menu.atelier.outfit .armGauge{padding:.58em .72em;margin:.8em 0 .5em;font-size:.9em}
+#menu.atelier.outfit .armGauge .gaugeHint{margin:.22em 0 0;font:.97em/1.42 var(--sans);color:#c6c1aa}
+#menu.atelier.outfit .armGauge .gaugeHint:last-child{display:none}
+#menu.atelier.outfit article .studioActions,#menu.atelier.outfit article:has(.armGauge) .studioActions{margin:.7em 0 0;position:sticky;bottom:0;background-color:#141716f7!important;box-shadow:0 0 10px #141716cc;padding:.28em 0}
+#menu.atelier.outfit .studioActions button:not(.close){font-size:1em;text-align:center;padding:.63em .25em}
+#menu.atelier.outfit .inspectData{display:none}
+#folioReadout{grid-column:3;grid-row:1;width:100%;max-height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#957a47 #11120f;padding:2vh 3.35vw 2vh 2.2vw;color:#e5dcc7;font-size:1em;background:linear-gradient(90deg,#1e211d26,#191c1a30);border-left:1px solid #b5a17361;border-image:linear-gradient(transparent,#b5a17385 17%,#8b7144a0 76%,transparent) 1}
+.folioTitle,.folioName,.datum{display:flex;align-items:baseline;justify-content:space-between;gap:.32em}
+.folioTitle{font-size:1.56em;color:#f6dfb5;letter-spacing:.15em;padding-bottom:.62em;border-bottom:1px solid #c29e5b73}
+.folioTitle span,.folioName small{font:normal .57em var(--sans);letter-spacing:.125em;color:#d0b27c}
+.folioName{font-size:1.19em;margin:.76em 0 .64em;color:#f8e7bf;letter-spacing:.075em;overflow-wrap:anywhere}
+.folioName small{font-size:.73em;flex-shrink:0}
+.datum{font-size:1.04em;line-height:1.55;letter-spacing:.05em}
+.datum span{flex-shrink:0}.datum output{font:1em/1.55 Georgia,var(--sans);font-variant-numeric:tabular-nums;color:#f2e6ce;letter-spacing:.035em;text-align:right}
+.datum del{text-decoration:none;color:#b9af9d;font-size:.91em}
+.datum i{font-style:normal}.datum .more,.armGauge .more{color:#87d9da}.datum .less,.armGauge .less{color:#f29984}
+.datumGroup{margin-top:.65em;padding-top:.62em;border-top:1px solid #b29b695c}
+.datumGroup .lifeblood span:before,.datumGroup .insight span:before,.datumGroup .breathing span:before{content:"";display:inline-block;height:.58em;width:.24em;margin-right:.58em;background:#d57260}
+.datumGroup .insight span:before{background:#7faebf}.datumGroup .breathing span:before{background:#92af72}
+.insetBooks{display:flex;gap:.35em;margin:.35em 0 .59em}.insetBooks>span{width:min(2.85vw,4.5vh);height:min(2.85vw,4.5vh);padding:2px}
+.inscribedSpell{display:flex;align-items:center;gap:.8em;color:#e4cd9d}
+.inscribedSpell small{display:block;font:.75em/1.65 var(--sans);color:#c5bda1}
+.inscribedSpell canvas{width:2.7em;height:2.7em}
+@media(max-height:800px){#menu.atelier.outfit{font-size:clamp(12px,1.8vh,14px)}.outfit .datum{line-height:1.4}.outfit .datum output{line-height:1.42}.outfit .datumGroup{padding-top:.49em;margin-top:.49em}.outfit .eyebrow{display:none}#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{max-height:19vh}.outfit .folioName{margin:.49em 0}}
+@media(max-width:1029px){#menu.atelier.outfit{grid-template-columns:46% 28% 26%;font-size:12px}#folioReadout{padding:2vh 1.5vw}.outfit .gripRail .etch{display:none}#menu.atelier.outfit article,#menu.atelier.outfit article:has(.armGauge){padding-inline:1.5vw}.outfit #turntable .studioTools button:not(.close){padding-inline:6px}.datum output{letter-spacing:0}}
+@media(max-width:720px) and (max-aspect-ratio:114/100){#menu.atelier.outfit:not(.portrait){grid-template-columns:100%;grid-template-rows:37% 63%}#menu.atelier.outfit article,#menu.atelier.outfit article:has(.armGauge){grid-row:2;grid-column:1;padding:9px 4vw}#menu.outfit #turntable{grid-row:1;grid-column:1}#menu.atelier.outfit .items .etch{width:10vw;height:10vw}#menu.atelier.outfit .inspectData{display:block}#menu.atelier.outfit .studioActions{grid-template-columns:repeat(3,1fr)}#menu.atelier.outfit #folioReadout{grid-column:1;grid-row:1;display:none;width:min(85%,375px);justify-self:end;background:#101419fa;padding:8px 4vw;z-index:4}#menu.atelier.outfit.seeData #folioReadout{display:block}.outfit .insetBooks>span{width:27px;height:27px}}
+@media(max-height:560px){#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{height:auto;max-height:30vh}#menu.atelier.outfit .slots .etch{height:23px;width:23px}}
+/* Two whole rows at rest. Scrolling larger collections snaps to the next row. */
+#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{--tile:clamp(67px,10.5vh,145px);--gap:clamp(3px,.46vw,8px);gap:var(--gap);grid-auto-rows:var(--tile);max-height:calc(2 * var(--tile) + var(--gap) + 1px);scroll-snap-type:y proximity}
+#menu.atelier.outfit article .items button{scroll-snap-align:start}
+#menu.atelier.outfit .items .etch{height:min(4.72vw,calc(var(--tile) - 2.02em));width:min(4.72vw,calc(var(--tile) - 2.02em))}
+@media(min-width:1030px){.handR small{right:auto;left:.12em;text-align:left}.handL small{left:auto;right:.12em}.relicCell.handL small,.relicCell.handR small{max-width:calc(var(--u)*1.73)}}
+@media(max-width:720px) and (max-aspect-ratio:114/100){#menu.atelier.outfit .items .etch{width:min(10vw,48px);height:min(10vw,48px)}#menu.atelier.outfit article .items,#menu.atelier.outfit article:has(.armGauge) .items{--tile:70px}}
 
 /* Full-width film library. The viewing aperture always matches the camera. */
 body.cinematheque{--ash:#93948e;--ink:#090d10;--gold:#d6b47b;--fine:#daba812e;--ghost:#afa99d;background:var(--ink);color:#ede6d8}
@@ -702,7 +791,7 @@ body.cinematheque :is(#msg,#hud,#menu,#home,#region,#veil){display:none!importan
 <div id="vitals"><svg><use href="#seal"/></svg><div id="bars"><i><b id="hp"></b></i><i><b id="fp"></b></i><i><b id="sp"></b></i></div></div>
 <div id="north"><div id="ticks"></div><i></i><span id="bearing"></span></div>
 <div id="place"></div>
-<div id="goals"></div>
+<div id="goals"></div><div id="handCompass" aria-label="法术、左右手与药瓶"></div>
 <div id="action"></div>
 <div id="statsHud"></div><div id="practice"></div><div id="feed"></div><div id="earned"></div><div id="reticle" hidden>◇</div>
 <div id="keys"><kbd>B</kbd> 背包　 <kbd>M</kbd> 校图　 <kbd>J</kbd> 手记　 <kbd>Tab</kbd> 行囊　 <kbd>H</kbd> 隐藏</div>
@@ -723,7 +812,7 @@ window.addEventListener('error',e=>fatal(e.message+'　'+e.lineno));
 window.addEventListener('unhandledrejection',e=>fatal(e.reason?.message||String(e.reason)));
 </script>
 <script type="module">
-import('./theatre.js?v=ec5a4511807f').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
+import('./theatre.js?v=e3ec8fc25e3f').catch(err=>fatal(err.message||'下载失败，请刷新重试'));
 </script>
 <!-- The MIT License
 
