@@ -81,7 +81,7 @@ header small{margin-left:8px;font-size:12px;letter-spacing:.07em}header a{font-s
 </main>
 <script>
 'use strict';
-const list=[{"id":"glass","group":"历史时刻","title":"逆光","actor":"","clock":19.25,"note":"课本上说，光在晶体里会走上不同的路。"},{"id":"boss_guardian","group":"首领往事","title":"留门的人","actor":"书院学长","clock":19.083333333333332,"note":"我答应过新生，最后一个人进来才锁门。"},{"id":"boss_prismWarden","group":"首领往事","title":"晶面里的雪","actor":"万晶之母","clock":22.25,"note":"第一粒晶体长在观测窗外，清澈得像一滴水。"},{"id":"entrance_guardian","group":"首领初遇","title":"东门的末班","actor":"书院学长","clock":14.25,"note":"先别进来。把手伸到灯下。"},{"id":"entrance_prismWarden","group":"首领初遇","title":"雪落在玻璃里","actor":"万晶之母","clock":14.25,"note":"你看，窗外还是盛夏。"}],base='./',pic='./',local=location.protocol==='file:',el=n=>document.getElementById(n),v=el('screen'),watch=el('watch');
+const list=[{"id":"glass","enhanced":false,"v":"cde7c875a89c","group":"历史时刻","title":"逆光","actor":"","clock":19.25,"note":"课本上说，光在晶体里会走上不同的路。"},{"id":"boss_guardian","enhanced":true,"v":"67693f3a1be4","group":"首领往事","title":"留门的人","actor":"书院学长","clock":19.083333333333332,"note":"我答应过新生，最后一个人进来才锁门。"},{"id":"boss_prismWarden","enhanced":false,"v":"2f1aaa8887d9","group":"首领往事","title":"晶面里的雪","actor":"万晶之母","clock":22.25,"note":"第一粒晶体长在观测窗外，清澈得像一滴水。"},{"id":"entrance_guardian","enhanced":true,"v":"3078f0264cca","group":"首领初遇","title":"东门的末班","actor":"书院学长","clock":14.25,"note":"先别进来。把手伸到灯下。"},{"id":"entrance_prismWarden","enhanced":false,"v":"c50f10e3067b","group":"首领初遇","title":"雪落在玻璃里","actor":"万晶之母","clock":14.25,"note":"你看，窗外还是盛夏。"}],base='./',pic='./',local=location.protocol==='file:',el=n=>document.getElementById(n),v=el('screen'),watch=el('watch');
 const number=x=>String(x).padStart(2,'0'),lengthText=t=>number(Math.floor(t/60))+ '∶' + number(Math.floor(t)%60);
 let node=null,category='全部',filtered=[];
 if(local)v.removeAttribute('crossorigin');
@@ -97,7 +97,7 @@ function filter(){
  el('empty').hidden=filtered.length>0;
  for(let item of filtered){
   let b=document.createElement('button'),img=document.createElement('img'),d=document.createElement('span'),title=document.createElement('b'),small=document.createElement('small');
-  img.loading='lazy';img.alt='';img.src=pic+item.id+'.jpg';title.textContent=item.title;
+  img.loading='lazy';img.alt='';img.src=pic+item.id+'.jpg'+(local?'':'?v='+item.v);title.textContent=item.title;
   small.textContent=(item.actor||item.group)+'　'+lengthText(item.clock);
   d.append(title,small);b.append(img,d);b.setAttribute('aria-current',String(item===node));
   b.onclick=()=>select(item,true);el('rack').append(b)
@@ -108,17 +108,18 @@ function select(f,start=false){
  if(!f)return;
  if(f!==node){
   node=f;v.pause();v.replaceChildren();el('msg').textContent='';
-  v.poster=pic+f.id+'.jpg';watch.hidden=false;v.controls=false;
-  const uri=base+f.id+'.mp4';
+  const rev=local?'':'?v='+f.v;
+  v.poster=pic+f.id+'.jpg'+rev;watch.hidden=false;v.controls=false;
+  const uri=base+f.id+'.mp4'+rev;
   v.src=uri;el('save').href=uri;el('save').download=f.title+'.mp4';
   if(!local){
    const track=document.createElement('track');track.kind='subtitles';track.srclang='zh';track.label='中文';
-   track.src=pic+f.id+'.vtt';track.default=true;v.append(track)
+   track.src=pic+f.id+'.vtt'+rev;track.default=true;v.append(track)
   }
   el('name').textContent=f.title;document.title=f.title+' · 西湖之魂';
   el('role').textContent=f.group+ (f.actor?'　／　'+f.actor:'');
   el('dialogue').textContent='「'+f.note+'」';
-  el('tech').textContent=lengthText(f.clock)+'　 ·　2560 × 1440　 ·　24 fps';
+  el('tech').textContent=lengthText(f.clock)+'　 ·　2560 × 1440　 ·　24 fps'+(f.enhanced?'　 ·　超分修复':'');
   history.replaceState(null,'','#'+f.id);filter()
  }
  if(start){watch.hidden=true;v.controls=true;v.play().catch(()=>{if(v.paused){watch.hidden=false;el('msg').textContent='点击画面播放'}})}
