@@ -81,7 +81,7 @@ header small{margin-left:8px;font-size:12px;letter-spacing:.07em}header a{font-s
 </main>
 <script>
 'use strict';
-const list=[{"id":"boss_guardian","group":"首领往事","title":"留门的人","actor":"书院学长","clock":19.083333333333332,"note":"我答应过新生，最后一个人进来才锁门。"}],base='./',pic='./',local=location.protocol==='file:',el=n=>document.getElementById(n),v=el('screen'),watch=el('watch');
+const list=[{"id":"boss_guardian","group":"首领往事","title":"留门的人","actor":"书院学长","clock":19.083333333333332,"note":"我答应过新生，最后一个人进来才锁门。"},{"id":"boss_prismWarden","group":"首领往事","title":"晶面里的雪","actor":"万晶之母","clock":22.25,"note":"第一粒晶体长在观测窗外，清澈得像一滴水。"},{"id":"entrance_prismWarden","group":"首领初遇","title":"雪落在玻璃里","actor":"万晶之母","clock":14.25,"note":"你看，窗外还是盛夏。"}],base='./',pic='./',local=location.protocol==='file:',el=n=>document.getElementById(n),v=el('screen'),watch=el('watch');
 const number=x=>String(x).padStart(2,'0'),lengthText=t=>number(Math.floor(t/60))+ '∶' + number(Math.floor(t)%60);
 let node=null,category='全部',filtered=[];
 if(local)v.removeAttribute('crossorigin');
