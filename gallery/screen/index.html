@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0a0d0e">
+<meta name="referrer" content="no-referrer"><link rel="icon" href="data:,">
+<title>西湖之魂 · 银幕厅</title>
+<style>
+:root{color-scheme:dark;--ivory:#e9ddc2;--dim:#979991;--rule:#bcaa802e;--gold:#c8a476;--sea:#84bdb6}
+*{box-sizing:border-box}
+html{background:#080b0e;color:var(--ivory);font:16px/1.65 Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif}
+body{margin:0;background:radial-gradient(ellipse at 66% -22%,#28353888,transparent 61%);min-height:100vh}
+button,input,select{font:inherit;color:inherit}a{color:inherit;text-decoration:none}
+button{cursor:pointer;border:0;background:none;padding:0}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--sea);outline-offset:4px}
+main{padding:0 clamp(18px,4.4vw,88px) 42px;margin:auto;max-width:2180px}
+header,footer,.bread,.counter,.under,nav,.q{display:flex;align-items:center}
+header,footer,.counter,.under{justify-content:space-between}
+header{height:76px;border-bottom:1px solid var(--rule);color:var(--gold)}
+header svg{width:36px;height:44px;margin-right:14px}header strong{font-size:21px;letter-spacing:.23em;font-weight:500}header small{margin-left:18px;letter-spacing:.28em;color:var(--dim)}
+header a{color:#c4c4b9;font-size:14px;letter-spacing:.15em}header a:hover,.under a:hover{color:#fff5e3}
+article{display:grid;grid-template-columns:minmax(0,1fr) clamp(281px,25%,420px);gap:clamp(26px,3.5vw,78px);margin-top:clamp(24px,4vh,54px)}
+figure{min-width:0;margin:0}
+.cup{position:relative;aspect-ratio:16/9;background:#020303;isolation:isolate;outline:1px solid #d8bd8e20;box-shadow:0 24px 95px #0008}
+video{display:block;aspect-ratio:16/9;max-width:100%;width:100%;object-fit:contain}
+video::cue{color:#fff7de;font-family:"Songti SC",SimSun,serif;background-color:rgba(4,8,7,.46);text-shadow:1px 1px #090a09}
+#watch{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe3b3;background:linear-gradient(0deg,#0007,transparent 32%);width:100%}
+#watch svg{height:76px;width:76px;background:#080c0c6e;border-radius:50%;box-shadow:0 0 87px #0508076b;transition:transform .25s}
+#watch:hover svg{transform:scale(1.08)}
+#watch[hidden],[hidden]{display:none!important}
+#msg{position:absolute;bottom:10%;margin:0;text-align:center;width:100%;color:var(--ivory);text-shadow:1px 1px #000}
+figcaption{padding-top:24px}
+#role{font-size:13px;letter-spacing:.21em;color:var(--gold);margin:0}h1{font-size:clamp(30px,3.4vw,57px);font-weight:400;letter-spacing:.105em;margin:3px 0 7px;line-height:1.3}
+#dialogue{font-size:clamp(16px,1.2vw,21px);color:#cccbc1;letter-spacing:.068em;margin:0;max-width:33em;text-wrap:pretty}
+.under{margin:1.6em 0 0;gap:16px;color:var(--dim);font-size:14px;border-top:1px solid var(--rule);padding-top:16px}.under a{color:var(--gold)}.q{gap:15px}
+.q label{cursor:pointer;display:flex;align-items:center;gap:6px}.q input{accent-color:var(--gold)}#next:disabled{opacity:.3;cursor:default}
+aside{min-width:0}
+.counter{padding:0 0 13px;border-bottom:1px solid var(--rule)}
+h2{font-size:19px;font-weight:400;letter-spacing:.22em;margin:0}
+#count,.under time,small{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+nav{gap:17px;font-size:14px;flex-wrap:wrap;padding:15px 0 13px}
+nav button{color:var(--dim);border-bottom:1px solid transparent}nav button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#filter{width:100%;background:#0710144d;border:1px solid #95876859;font-size:14px;padding:8px 13px;margin-bottom:14px;border-radius:0}
+#rack{max-height:min(61vh,51vw);min-height:84px;overflow:auto;scrollbar-color:#686358 transparent;scrollbar-width:thin}
+#rack button{display:grid;width:100%;grid-template-columns:clamp(96px,8.3vw,149px) 1fr;align-items:center;gap:13px;text-align:left;border-bottom:1px solid #96877628;padding:13px 4px 13px 0}
+#rack button:first-child{padding-top:4px}
+#rack button img{width:100%;aspect-ratio:16/9;opacity:.76;object-fit:cover}
+#rack button[aria-current=true] img{outline:1px solid var(--gold);outline-offset:-1px;opacity:1}
+#rack button[aria-current=true] b,#rack button:hover b{color:var(--gold)}
+#rack b{display:block;font-weight:400;letter-spacing:.045em;font-size:17px}
+#rack small{display:block;color:var(--dim);letter-spacing:.02em;margin-top:3px}
+footer{color:#928975;font-size:12px;letter-spacing:.11em;border-top:1px solid var(--rule);padding:15px 0;margin-top:34px}
+#empty{color:var(--dim);font-size:14px}
+@media(max-width:935px){
+article{display:block}aside{margin-top:36px}#rack{max-height:68vh;display:grid;grid-template-columns:repeat(auto-fill,minmax(257px,1fr));gap:0 19px}
+#rack button:first-child{padding-top:13px}#rack button{grid-template-columns:117px 1fr}
+.under{flex-wrap:wrap}.q{gap:11px}header{height:64px}header strong{font-size:18px}header svg{width:28px;margin-right:9px}
+header small{margin-left:8px;font-size:12px;letter-spacing:.07em}header a{font-size:12px}
+#watch svg{height:60px;width:60px}footer{letter-spacing:.02em}}
+</style></head>
+<body>
+<main>
+<header><div class="bread"><svg viewBox="0 0 40 48" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 2 35 29 20 46 5 29Z M20 2v44 M6 29h28 M11 36 20 9l9 27M1 23l19-9 19 9-19 14Z"/><circle cx="20" cy="25" r="18" opacity=".49"/></svg><strong>西湖之魂</strong><small>银幕厅</small></div><a href="../">映像馆　↗</a></header>
+<article>
+<figure>
+<div class="cup">
+<video id="screen" preload="metadata" playsinline controls crossorigin="anonymous" aria-label="影片"></video>
+<button id="watch" aria-label="播放影片"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="36" stroke="currentColor" fill="none"/><path d="M31 23l22 15-22 15Z" fill="currentColor"/></svg></button>
+<p id="msg" role="status"></p>
+</div>
+<figcaption>
+<p id="role"></p><h1 id="name"></h1>
+<p id="dialogue"></p>
+<div class="under"><time id="tech"></time><div class="q"><label><input id="flow" type="checkbox">连播</label><button type="button" id="next">下一段 →</button><a id="save" download>下载影片</a></div></div>
+</figcaption>
+</figure>
+<aside><div class="counter"><h2>放映目录</h2><span id="count"></span></div>
+<nav id="select" aria-label="按篇章筛选"></nav><input id="filter" type="search" placeholder="查找片名或首领" autocomplete="off" aria-label="查找片名或首领">
+<div id="rack"></div><p id="empty" hidden>没有符合条件的影片。</p>
+</aside>
+</article>
+<footer><span>云谷　·　影像档案</span><span>简体中文字幕　／　中文配音</span></footer>
+</main>
+<script>
+'use strict';
+const list=[{"id":"boss_guardian","group":"首领往事","title":"留门的人","actor":"书院学长","clock":19.083333333333332,"note":"我答应过新生，最后一个人进来才锁门。"}],base='./',pic='./',local=location.protocol==='file:',el=n=>document.getElementById(n),v=el('screen'),watch=el('watch');
+const number=x=>String(x).padStart(2,'0'),lengthText=t=>number(Math.floor(t/60))+ '∶' + number(Math.floor(t)%60);
+let node=null,category='全部',filtered=[];
+if(local)v.removeAttribute('crossorigin');
+const options=['全部',...new Set(list.map(f=>f.group))];
+for(let name of options){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{category=name;filter()};el('select').append(b)
+}
+function filter(){
+ for(const b of el('select').children)b.setAttribute('aria-pressed',String(category===b.textContent));
+ const word=el('filter').value.trim().toLowerCase();
+ filtered=list.filter(f=>(category==='全部'||category===f.group)&&(f.title+' '+f.actor+' '+f.id).toLowerCase().includes(word));
+ el('count').textContent=filtered.length+' / '+list.length;el('rack').replaceChildren();
+ el('empty').hidden=filtered.length>0;
+ for(let item of filtered){
+  let b=document.createElement('button'),img=document.createElement('img'),d=document.createElement('span'),title=document.createElement('b'),small=document.createElement('small');
+  img.loading='lazy';img.alt='';img.src=pic+item.id+'.jpg';title.textContent=item.title;
+  small.textContent=(item.actor||item.group)+'　'+lengthText(item.clock);
+  d.append(title,small);b.append(img,d);b.setAttribute('aria-current',String(item===node));
+  b.onclick=()=>select(item,true);el('rack').append(b)
+ }
+ el('next').disabled=filtered.length<2&&filtered.includes(node)||!filtered.length
+}
+function select(f,start=false){
+ if(!f)return;
+ if(f!==node){
+  node=f;v.pause();v.replaceChildren();el('msg').textContent='';
+  v.poster=pic+f.id+'.jpg';watch.hidden=false;v.controls=false;
+  const uri=base+f.id+'.mp4';
+  v.src=uri;el('save').href=uri;el('save').download=f.title+'.mp4';
+  if(!local){
+   const track=document.createElement('track');track.kind='subtitles';track.srclang='zh';track.label='中文';
+   track.src=pic+f.id+'.vtt';track.default=true;v.append(track)
+  }
+  el('name').textContent=f.title;document.title=f.title+' · 西湖之魂';
+  el('role').textContent=f.group+ (f.actor?'　／　'+f.actor:'');
+  el('dialogue').textContent='「'+f.note+'」';
+  el('tech').textContent=lengthText(f.clock)+'　 ·　2560 × 1440　 ·　24 fps';
+  history.replaceState(null,'','#'+f.id);filter()
+ }
+ if(start){watch.hidden=true;v.controls=true;v.play().catch(()=>{if(v.paused){watch.hidden=false;el('msg').textContent='点击画面播放'}})}
+}
+function move(auto){
+ let i=filtered.indexOf(node);
+ if(filtered.length&&(!auto||i+1<filtered.length))select(filtered[(i+1)%filtered.length],true)
+}
+v.onplaying=()=>{watch.hidden=true;el('msg').textContent=''};
+v.onended=()=>{if(el('flow').checked)move(true)};
+v.onerror=()=>{watch.hidden=true;el('msg').textContent='载入失败，可用下方链接下载原片。'};
+watch.onclick=()=>select(node,true);
+el('filter').oninput=filter;el('next').onclick=()=>move(false);
+window.onhashchange=()=>select(list.find(f=>f.id===location.hash.slice(1)));
+document.addEventListener('keydown',e=>{
+ if(e.target===v||/INPUT|BUTTON|A/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key===' '){e.preventDefault();v.paused?select(node,true):v.pause()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')v.currentTime=Math.min(v.duration||0,Math.max(0,v.currentTime+(e.key==='ArrowRight'?5:-5)))
+});
+select(list.find(f=>f.id===location.hash.slice(1))||list[0]);
+</script></body></html>
