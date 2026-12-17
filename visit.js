@@ -29903,9 +29903,11 @@ function issueEvidence(j,p){
  const q=recoveryList[j],r=record(),n=4+3*j;
  if(!q)return null;
  const found=r.titles.includes(q.index),sewn=r.defeats[q.id]||r.editions[q.id]>0;
- const ready=!found&&sewn&&p.leaf>=n;
+ const reviews={9:['proofs',3],11:['qi',2],13:['original'],14:['ash','qi',3],15:['ash','qi',4,'proofs',4]};
+ const missing=reviewChecks(reviews[j]||[]).filter(a=>!a[0]).map(a=>a[1]);
+ const ready=!found&&sewn&&p.leaf>=n&&!missing.length;
  const where=spectres.get(q.id)?.zone||'灰烬';
- return {...q,found,ready,n,where,sewn}
+ return {...q,found,ready,n,where,sewn,missing}
 }
 function specialIssues(take=-1){
  if(!['linen','bindings'].includes(phase))return;
@@ -29916,10 +29918,10 @@ function specialIssues(take=-1){
   sound('note');status='已装订《'+journals[issue.index][0]+'》。在背包中装备。'+(writeSave(true)?'':'请导出记录以保留进度。')
  }
  const items=recoveryList.map((q,i)=>{
-  let {found,index,ready,where,sewn,n}=issueEvidence(i,p);
+  let {found,index,ready,where,sewn,n,missing}=issueEvidence(i,p);
   const [name,,effect]=journals[index];
   const state=found?'已收入背包':ready?'装订':(sewn?'首领印已显':where+' · 首领印未显')+'　残页 '+min(n,p.leaf)+' / '+n;
-  const body='<b>'+name+'</b><small>'+state+'</small><br>'+effect;
+  const body='<b>'+name+'</b><small>'+state+(found?'':missing.map(s=>' · '+s).join(''))+'</small><br>'+effect;
   return ready?btn('bindIssue:'+i,body,'primary'):'<p class="task'+(found?' done':'')+'">'+body+'</p>'
  });
  panel('bindings','S U P P L E M E N T S　 /　 抄本','合订增刊　'+p.leaf+' 枚残页',
@@ -40241,6 +40243,38 @@ const sealedVolumes=[
  ['proof','spectator','astronomer'],['mother','leaf',7],['colony','elite',8],['surgeon','leaf',8],['saint','surgeon'],
  ['cook','firstBell','road',30],['muster','guardian','keeper'],['bow','cantor','elite',10],['editor','scribe','leaf',12]
 ];
+// These checks are shared by sealed copies and the binding desk.
+const researchGifts={rookery:1,waxVoice:13,promptBox:7,tideMark:9,secondSky:11,botanist:15,nightStitch:16};
+const lateReview={
+ 0:['echo',2,'proofs',1],4:['proofs',3,'original'],5:['proofs',3,'draft'],
+ 26:['proofs',2],27:['proofs',2],28:['proofs',2],
+ 29:['stamps','draft','qi',2],
+ 30:['prismWarden','polymer','draft','proofs',3],
+ 31:['firstBell','gearDean','echo',6,'proofs',3],
+ 32:['gearDean','synod','machinist','qi',2],
+ 33:['editor','stamps','draft','original','qi',4],
+ 34:['examiner','proof','ash','echo',8,'proofs',4],
+ 35:['mother','colony','surgeon','original','proofs',4]
+};
+function reviewChecks(keys){
+ const out=[];
+ for(let n=0;n<keys.length;n++){
+  const k=keys[n],f=save.flags;
+  if(k==='draft')out.push([!!save.pages.draftE12,'阅读 E12 七层《校样 · 退修》']);
+  else if(k==='original')out.push([!!f.originalScript,'取得原初手稿']);
+  else if(k==='ash')out.push([!!f.ash,'重返灰烬云谷']);
+  else if(k==='stamps')out.push([stamped()===3,'复写 E12 二至四楼北廊灯印 '+stamped()+'/3']);
+  else if(['echo','proofs','qi'].includes(k)){
+   const need=keys[++n],[v,label]=k==='echo'?[echoCount(),'镜背回音']:k==='qi'?[evidenceQi(),'云栖证词']:[proofs(),'学科证据'];
+   out.push([v>=need,label+' '+Math.min(v,need)+'/'+need])
+  }else out.push([witnessSeal(k),'击败'+spectres.get(k).name,k])
+ }
+ return out
+}
+function alternateCopy(i){
+ const q=petitioners.find(q=>researchGifts[q.id]===i);
+ return q?'亦可完成'+q.name+'的「'+q.subject+'」直接领取':''
+}
 const ordinaryVolumes=36;
 function ordinaryCount(r=record()){return r.titles.filter(i=>i>=0&&i<ordinaryVolumes).length}
 function witnessSeal(id,r=record()){
@@ -40257,8 +40291,9 @@ function volumeProgress(){
  return {leaf:leaves,elite,road}
 }
 function manuscriptTests(i,progress){
- const required=sealedVolumes[i],r=record(),tests=[];
- if(!required||r.titles.includes(i))return tests;
+ const required=sealedVolumes[i]||[],r=record(),tests=[];
+ if(r.titles.includes(i)||petitioners.some(q=>researchGifts[q.id]===i&&save.flags[petitionKey(q,3)]))return tests;
+ tests.push(...reviewChecks(lateReview[i]||[]));
  for(let j=0;j<required.length;j++){
   const k=required[j];
   if(k==='timing'){
@@ -40279,7 +40314,7 @@ function bindingStory(p,progress){
  if(p.id[0]!=='j'||record().claimed[p.id])return '';
  const q=manuscriptTests(Number(p.id.slice(1)),progress);
  const left=q.filter(k=>!k[0]);
- return left.length?'<small class="relicPlace">封存中　·　'+left.map(a=>a[1]).join('，')+'</small>':'<small class="relicPlace">封印已解</small>'
+ return left.length?'<small class="relicPlace">封存中　·　'+left.map(a=>a[1]).join('，')+'　'+alternateCopy(+p.id.slice(1))+'</small>':'<small class="relicPlace">封印已解</small>'
 }
 function sealedFolio(i){
  const evidence=manuscriptTests(i);
@@ -40289,7 +40324,7 @@ function sealedFolio(i){
  };
  panel('lockedVolume','A R C H I V E　　/　　封卷',journals[i][0],
   '<p class="highlight">'+journals[i][1]+'</p><p>书页被细如发丝的铜线缝死了。小字里压着几枚新鲜的指纹。</p>'+
-  list(...evidence.map(row))+'<p class="note">满足条件后回到这里取走原件。背包的「寻物线索」可查阅进度。</p>'+btn('resume','放回原处','primary'),'reading')
+  list(...evidence.map(row))+'<p class="note">'+alternateCopy(i)+'　满足条件后回到这里取走原件。背包的「寻物线索」可查阅进度。</p>'+btn('resume','放回原处','primary'),'reading')
 }
 
 
@@ -50260,14 +50295,18 @@ function shelveJournal(id,b,k,x,z,y=.113,hint=''){
 function stackCollection(){
  const b=estate.get('E12');
  const shelf=[
-  [6,0,8.496,25.275,'归还台后侧'],[7,0,-21.289,-8.337,'西侧书道'],
-  [8,1,-17.732,5.961,'环形阅读室'],[9,1,8.596,-17.412,'东侧书架'],
-  [10,2,-20.911,10.088,'环形阅读室'],[11,2,13.346,14.835,'东侧书架'],
-  [12,3,-18.623,1.206,'环形阅读室'],[13,3,8.19,-18.07,'东侧书道'],
-  [14,4,-17.471,4.379,'环形阅读室'],[15,4,10.183,9.826,'东侧书道'],
-  [16,4,-27.16,-26.3,'北墙背面 · 抽出未登记的目录页'],[29,6,-5.884,-19.16,'深层档案室']
+  [6,0,8.496,25.275,'归还台后侧'],[10,2,-20.911,10.088,'环形阅读室'],
+  [16,4,-27.16,-26.3,'北墙背面 · 未登记目录页'],[29,6,-5.884,-19.16,'深层档案室'],
+  [33,5,8.19,-18.07,'东侧书道']
  ];
  for(let [i,k,x,z,hint] of shelf)shelveJournal(i,b,k,x,z,.113,hint);
+ // Keep copies in the circulation aisle, separate from room furniture.
+ for(const [i,id,k,x] of [
+  [7,'E13',1,-7],[8,'E4',2,8],[9,'E1',1,-9],[11,'E5',1,7],
+  [12,'D03',1,-2.4],[13,'E3',2,8],[14,'D09',2,2.4],[15,'E7',2,-7],
+  [30,'E4',3,-8],[31,'E2',2,7],[32,'E3',3,-8],
+  [34,'D18',1,2.4],[35,'E6',2,-8]
+ ])shelveJournal(i,estate.get(id),k,x,.12,.113,(id[0]==='D'?'教授公寓 · ':'')+'中廊'+(x<0?'左侧':'右侧'));
  for(let n=1;n<=9;n++){
   const school=estate.get('E'+n),k=(n+1)%4,plan=floorBays(school,k);
   const s=plan[(n*3)%plan.length];
@@ -50282,7 +50321,7 @@ function stackCollection(){
 function stackReward(id){
  let i=legacyDrops[id]?.[0];
  if(i===undefined||record().claimed['j'+i])return '';
- unlockItem('j'+i);return '　·　获得 '+journals[i][0]
+ return '　·　首领印已显，查看寻物线索　'+journals[i][0]
 }
 function shelfStats(v,r){
  const w=r.gear[0],shape=weaponMeta[w],lab=shape?.discipline===1;
@@ -50330,8 +50369,7 @@ function shelfHit(e,a){
  return [d,s]
 }
 function folioHonours(){
- const r=record();
- return Object.values(legacyDrops).map(([id,place])=>'<p class="task'+(r.titles.includes(id)?' done':'')+'">'+(r.titles.includes(id)?'◆ ':'◇ ')+journals[id][0]+'<small class="relicPlace">'+place+' · 击败区域首领</small></p>').join('')
+ return '<p class="note">击败首领只留下印记。请在期刊栏查看剩余条件，前往藏本处取书。回信赠刊与原件共享收藏进度。</p>'
 }
 
 
@@ -53234,22 +53272,22 @@ function installVotives(){
   if(side<0)throw Error('追忆登记冲突 '+id);
   const gift=pair[side]=make(id,c,n);recoveryList.push({id,index,gift})
  }
- finish('guardian',binding('回声手记','隔着铁门教你的第一课',{perfect:62,stagger:19}),set('候归者',0,30,14.8,0x3b2832,{perfect:62,stagger:19}));
- finish('bow',binding('排演笔记','八拍后熄灯',{sorcery:19,fp:16}),arm(24,'第八幕的白鸦','垂帘','feather',21,24,'wing'));
- finish('vacant',binding('请假簿副刊','还留着你的位置',{hp:18,breath:14}),set('旷夜归人',5,23,6.7,0x39324c,{hp:18,breath:14}));
- finish('cook',binding('盐与火','两人份的晚餐',{dose:18,focus:27}),spell('众人分火',18,'sun',16,24,.758,'炉心炸开，第一束火光愈合伤口','root'));
- finish('deanF',binding('失踪专刊','点名后务必应答',{stamina:17,inv:51}),set('夜半查寝',4,23,8.6,0x393047,{stamina:17,inv:51}));
- finish('bridges',binding('桥下水文志','深水不留脚印',{swim:-44,stamina:18}),spell('桥下送灯',23,'ray',25,26,.707,'暮灯照穿长桥，令沿途的影子迟缓','river'));
- finish('editor',binding('残本目录','第七层没有出口',{fp:24,cool:-17}),arm(16,'绝版书脊','第七页','scan',15,28,'veil'));
- finish('machinist',binding('永动猜想','磨损来自时间',{light:15,cool:-23}),set('停表匠',3,33,19.4,0x53392d,{light:15,cool:-23}));
- finish('polymer',binding('缠结纪要','失去边界的链',{stagger:24,stamina:14}),spell('解链仪式',29,'twin',8.3,25,.725,'两束缠丝向近身的目标交错绞合','rift'));
- finish('proof',binding('反例年鉴','通篇只写着一个零',{sorcery:25,heavy:12}),arm(46,'归谬曲线','互斥','twin',6.63,26,'twin'));
- finish('colony',binding('菌丝通信','三百年的同一声晚安',{hp:23,dose:13}),set('百年寄主',2,25,13.8,0x293c2b,{hp:23,dose:13}));
- finish('saint',binding('疫区札记','种在掌心的一盏灯',{guard:13,fp:17}),spell('春眠医嘱',31,'gravity',9.5,30,.794,'绿雾牵回小型敌人，命中时张开护幕','basalt'));
- finish('scribe',binding('无名创刊号','第一笔写在谁身上',{light:16,heavy:22}),spell('禁刊令',33,'ink',8.4,27,.778,'抹去身前的文字，标出易伤的余白','veil'));
- finish('lastScholar',binding('未明通讯','仍在等回音',{cool:-26,breath:17}),set('晨星信使',1,24,11.1,0x274453,{cool:-26,breath:17}));
- finish('self1',binding('迟交的摘要','结晶以前的光',{sorcery:22,stagger:16}),arm(22,'冻存的那一夜','残像释晶','crystal',15.6,31,'zenith'));
- finish('self5',binding('无署名的终刊','一无所有的人带走了什么',{hp:21,perfect:58}),spell('借来的姓名',39,'echo',9,32,.717,'旧日身影随攻击现形，收回一线生机','root'));
+ finish('guardian',binding('Physical Review A','回声手记 · 隔着铁门教你的第一课',{perfect:62,stagger:19}),set('候归者',0,30,14.8,0x3b2832,{perfect:62,stagger:19}));
+ finish('bow',binding('The Journal of the Acoustical Society of America','排演笔记 · 八拍后熄灯',{sorcery:19,fp:16}),arm(24,'第八幕的白鸦','垂帘','feather',21,24,'wing'));
+ finish('vacant',binding('Sleep Medicine','请假簿副刊 · 还留着你的位置',{hp:18,breath:14}),set('旷夜归人',5,23,6.7,0x39324c,{hp:18,breath:14}));
+ finish('cook',binding('Food Chemistry','盐与火 · 两人份的晚餐',{dose:18,focus:27}),spell('众人分火',18,'sun',16,24,.758,'炉心炸开，第一束火光愈合伤口','root'));
+ finish('deanF',binding('Journal of Sleep Research','失踪专刊 · 点名后务必应答',{stamina:17,inv:51}),set('夜半查寝',4,23,8.6,0x393047,{stamina:17,inv:51}));
+ finish('bridges',binding('Journal of Hydrology','桥下水文志 · 深水不留脚印',{swim:-44,stamina:18}),spell('桥下送灯',23,'ray',25,26,.707,'暮灯照穿长桥，令沿途的影子迟缓','river'));
+ finish('editor',binding('IEEE Transactions on Information Theory','残本目录 · 第七层没有出口',{fp:24,cool:-17}),arm(16,'绝版书脊','第七页','scan',15,28,'veil'));
+ finish('machinist',binding('Mechanism and Machine Theory','永动猜想 · 磨损来自时间',{light:15,cool:-23}),set('停表匠',3,33,19.4,0x53392d,{light:15,cool:-23}));
+ finish('polymer',binding('Macromolecules','缠结纪要 · 失去边界的链',{stagger:24,stamina:14}),spell('解链仪式',29,'twin',8.3,25,.725,'两束缠丝向近身的目标交错绞合','rift'));
+ finish('proof',binding('Communications in Mathematical Physics','反例年鉴 · 通篇只写着一个零',{sorcery:25,heavy:12}),arm(46,'归谬曲线','互斥','twin',6.63,26,'twin'));
+ finish('colony',binding('The ISME Journal','菌丝通信 · 三百年的同一声晚安',{hp:23,dose:13}),set('百年寄主',2,25,13.8,0x293c2b,{hp:23,dose:13}));
+ finish('saint',binding('The Lancet','疫区札记 · 种在掌心的一盏灯',{guard:13,fp:17}),spell('春眠医嘱',31,'gravity',9.5,30,.794,'绿雾牵回小型敌人，命中时张开护幕','basalt'));
+ finish('scribe',binding('Chemical Science','无名创刊号 · 第一笔写在谁身上',{light:16,heavy:22}),spell('禁刊令',33,'ink',8.4,27,.778,'抹去身前的文字，标出易伤的余白','veil'));
+ finish('lastScholar',binding('Nature Astronomy','未明通讯 · 仍在等回音',{cool:-26,breath:17}),set('晨星信使',1,24,11.1,0x274453,{cool:-26,breath:17}));
+ finish('self1',binding('Nature Physics','迟交的摘要 · 结晶以前的光',{sorcery:22,stagger:16}),arm(22,'冻存的那一夜','残像释晶','crystal',15.6,31,'zenith'));
+ finish('self5',binding('Reviews of Modern Physics','无署名的终刊 · 一无所有的人带走了什么',{hp:21,perfect:58}),spell('借来的姓名',39,'echo',9,32,.717,'旧日身影随攻击现形，收回一线生机','root'));
  // Append the late relics *after* the original epitaph catalogue. Moving
  // any of the old indices here would put different items in a loaded save.
  return ()=>{
@@ -54319,7 +54357,7 @@ function requestMenu(i=0){
  panel('letters','T W E L V E　 L E T T E R S　 /　 '+signedPetitions()+'　·　12','未寄的回信',
  '<div class="twocol storyGrid"><section class="scroll requestRoll">'+entries+'</section><section class="scroll">'+
  '<h3>'+q.subject+'　·　'+q.name+'</h3><p>'+(n?q.intro:q.job+'　·　'+markerFor(q.id).where)+'</p>'+controls+
- '<p class="note">回礼期刊　《'+book[0]+'》　·　'+book[1]+'<br>'+book[2]+'</p>'+report+
+ '<p class="note">回礼期刊　《'+book[0]+'》　·　'+book[1]+'<br>'+book[2]+(researchGifts[q.id]!=null?'<br>附赠科研期刊《'+journals[researchGifts[q.id]][0]+'》':'')+'</p>'+report+
  (n===4?'<p class="highlight">'+q.thanks+'</p>':'')+(q.id==='botanist'?btn('charters:2','生命学院的印章　↗'):'')+
  '</section></div>'+btn('journey','未竟之事'),'wide','journey');
  const roll=$('menu').querySelector('.requestRoll');if(roll){roll.scrollTop=scroll;if(!scroll)roll.querySelector('.chosen')?.scrollIntoView({block:'nearest'})}
@@ -54369,11 +54407,13 @@ function petitionStory(p,hint=''){
    mark();
    const fresh=!r.titles.includes(q.issue);
    if(fresh)r.titles.push(q.issue);r.claimed['j'+q.issue]=true;
+   const bonus=researchGifts[q.id],grant=bonus!=null&&!r.titles.includes(bonus);
+   if(grant)unlockItem('j'+bonus);
    if(q.id==='botanist')f.greenConsent=1;
    const msg=refreshCharters(),xp=r.xp,echo=r.echo;
    firstAward('letters.'+q.id,550+151*q.index,104+27*q.index);
    const saved=writeSave(true);
-   show([q.thanks,msg,(fresh?'获得期刊':'已藏有期刊')+'　《'+q.book[0]+'》　'+journals[q.issue][2],
+   show([q.thanks,msg,grant?'附赠科研期刊《'+journals[bonus][0]+'》':'',(fresh?'获得期刊':'已藏有期刊')+'　《'+q.book[0]+'》　'+journals[q.issue][2],
     '阅历 +'+(r.xp-xp)+'　·　遗识 +'+(r.echo-echo),!saved?'本次回信未写入浏览器，请在退出前导出存档。':''],[note,barter])
   }],barter
  ])
