@@ -8666,7 +8666,7 @@ function apparatusRun(id,s,t,m,v,H){
 function binderyType(){
  const sheet=makeCanvas(1024,1024),c=sheet.getContext('2d');
  c.fillStyle='#000';c.fillRect(0,0,1024,1024);
- const titles=['云谷旧事','夜观星录','地层志','材料裂隙','等时曲线','西湖学刊','航行报告','缺页的春天','细胞图谱','青山手稿','失踪通告','未知样本','门禁条例','声音的形状','光学原理','最后一课','根系年轮','第七座桥','候鸟志','微光编年','旧校舍图录','世界模型','热与时间','静力学','余烬纪事','噪声与梦','入学名册','给后来者','自然观察','引力回声','雾中图书馆','黑河卷宗'];
+ const titles=['云谷旧事','夜观星录','地层志','材料裂隙','等时曲线','稀糊学刊','航行报告','缺页的春天','细胞图谱','青山手稿','失踪通告','未知样本','门禁条例','声音的形状','光学原理','最后一课','根系年轮','第七座桥','候鸟志','微光编年','旧校舍图录','世界模型','热与时间','静力学','余烬纪事','噪声与梦','入学名册','给后来者','自然观察','引力回声','雾中图书馆','黑河卷宗'];
  c.textAlign='center';c.textBaseline='middle';
  for(let i=0;i<titles.length;i++){
   const x=i%16*64+32,y=floor(i/16)*512,s=titles[i];
@@ -15369,7 +15369,7 @@ function libraryRoom(b,k,H){
     box(0,3.471,9.351,1.821,.163,.606,0x855337,7);
     box(0,3.396,9.19,1.696,.034,.247,0xffd59e,9);
     if(j%3===0){
-     const names=['','阅览区　·　通识','自然史　·　参考','西湖学刊　·　合订','实验档案　·　封存'];
+     const names=['','阅览区　·　通识','自然史　·　参考','稀糊学刊　·　合订','实验档案　·　封存'];
      floorLabel(0,3.687,9.238,1.47,.267,names[k],PI);
      fallLight([0,3.394,9.074],[.162,.331,8.492],.066,.804,k%2?0xebc48b:0x95ccbc,.086)
     }
@@ -18230,7 +18230,7 @@ function southCourt(){
   box(0,1.533,z,12.61,.076,.841,0xb89a65,'metal');
   box(0,.822,z+.386,11.91,1.361,.091,0x272426,29);
   for(let y of [.199,1.441])box(0,y,z+.444,11.83,.026,.025,brassB,PLATE);
-  sign(0,.851,z+.488,8.221,1.413,'西　湖　大　学','',0,'#ffdda0','',false);
+  sign(0,.851,z+.488,8.221,1.413,'稀　糊　大　学','',0,'#ffdda0','',false);
   for(let s of [-1,1]){
    const x=s*4.869;
    ring(x,.813,z+.475,.423,.016,brassA,'metal',0);
@@ -24833,7 +24833,7 @@ function panel(id,kicker,title,body,cls='',back='resume'){
  if(phase==='title')wasHome=true;
  phase=id;unlock();$('hud').hidden=true;$('home').hidden=true;$('region').hidden=true;
  $('menu').hidden=false;$('menu').className=cls;
- $('menu').innerHTML='<article><header>'+signet+'<div><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2></div><button class="close" data-cmd="'+back+'" aria-label="返回">×</button></header>'+body+'<footer><span>西湖之魂　 /　 '+(atQi()?'云栖':save.flags.ash?'余烬':'云谷')+'</span><span>Esc　返回</span></footer></article>'
+ $('menu').innerHTML='<article><header>'+signet+'<div><div class="eyebrow">'+kicker+'</div><h2>'+title+'</h2></div><button class="close" data-cmd="'+back+'" aria-label="返回">×</button></header>'+body+'<footer><span>稀糊之魂　 /　 '+(atQi()?'云栖':save.flags.ash?'余烬':'云谷')+'</span><span>Esc　返回</span></footer></article>'
 }
 function pauseMenu(){
  panel('pause','T H E　L O S T　C A M P U S','行囊与设置',
@@ -34845,7 +34845,7 @@ function filmFrame(f,dt){
  $('screening').classList.toggle('finale',white&&!f.death);
  const name=white?t>.09:f.index===0&&f.id!=='opening'&&t<.68;
  $('screening').classList.toggle('inscription',!!white);
- $('filmTitle').textContent=name?f.death?f.age>1.28?'魂 归 余 烬':'':cut.set==='sigil'?'西 湖 之 魂':f.title:'';
+ $('filmTitle').textContent=name?f.death?f.age>1.28?'魂 归 余 烬':'':cut.set==='sigil'?'稀 糊 之 魂':f.title:'';
  $('filmPlace').textContent=name?f.death?f.age>1.28?f.cause:'':cut.set==='sigil'?'失　落　校　园':f.e?f.e.name+'　 /　'+f.e.zone:sagas[f.id]?(f.id.startsWith('end')?'终　末　 /　0'+f.id.slice(-1):'云 谷　 /　云 栖'):'云 谷 旧 事':'';
  const change=cut.changeAt??.523;
  const line=cut.more&&t>change?cut.more:cut.line||'';
@@ -38755,7 +38755,7 @@ function printLetter(f,ledger){
   text('致迟到的新生',1436,264,65,96);
   text('请于开学当日',1224,317,86,114);
   text('抵达云谷',1043,300,86,114);
-  text('西湖大学',713,561,59,81);
+  text('稀糊大学',713,561,59,81);
   text('候君如初',592,646,55,77);
   a.strokeStyle='#8c451e';a.lineWidth=1.7;
   a.beginPath();a.moveTo(1559,191);a.lineTo(1559,1091);a.stroke()
@@ -47989,7 +47989,7 @@ cutters.push(C=>{
   return {g,style}
  }
  function dossier(heading,rows,opts={}){
-  const {sub='',mark='',mono=false,wide=false,serial='Y · G',red=-1,caption='西 湖 大 学',tone='#e5dbbd',ruling=true,graph=false,seal=true,extra=null}=opts;
+  const {sub='',mark='',mono=false,wide=false,serial='Y · G',red=-1,caption='稀 糊 大 学',tone='#e5dbbd',ruling=true,graph=false,seal=true,extra=null}=opts;
   return C.plate(wide?2048:1568,wide?1320:2176,(ctx,w,h)=>{
    ctx.fillStyle=tone;ctx.fillRect(0,0,w,h);
    ctx.strokeStyle='#645544';ctx.lineWidth=5;
@@ -48215,7 +48215,7 @@ cutters.push(C=>{
     ctx.strokeStyle='#7d3623';ctx.lineWidth=4;
     for(let i=0;i<2;i++){let j=23+i*10;ctx.strokeRect(j,j,w-j*2,h-j*2)}
     for(const [j,k] of [...'出入平安'].entries())C.typeset(ctx,k,246,401+j*272,224,'#432d25','center');
-    C.typeset(ctx,'西  湖',251,1443,59,'#802b20','center')
+    C.typeset(ctx,'稀  糊',251,1443,59,'#802b20','center')
    });
    mesh(silk,sheet(14,42,(u,v)=>[(u-.5)*43+2*sin(v*5+u),-137*(1-v)+1.13*sin(u*13),3.6*cos(7*v)+2*sin(u*6+v*4)]),C.inked(map));
    stone(silk,gold,[0,-6,3],[3.1,3.5,1.48]);
@@ -53585,7 +53585,7 @@ function wakeWinter(){
  const book=nextWinter();
  if(!beforeChoice(6)){toast('存储空间不足，无法保留终章。仍在本周目。');return}
  winterSignature=null;readBook(book);
- toast('第 '+(save.cycle+1)+' 周目　·　西湖大学一号门　·　按 L 可跳过试炼')
+ toast('第 '+(save.cycle+1)+' 周目　·　稀糊大学一号门　·　按 L 可跳过试炼')
 }
 
 
