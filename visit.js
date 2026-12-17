@@ -68,6 +68,7 @@ function batch(geo,p,q,w,h,d,c,m='stone',factor=1){
  if(!b){b={geo,parent:target,r:range,mat:[],tints:[],params:[]};groups.set(id,b)}
  helper.compose(p,q,V(w,h,d));b.mat.push(...helper.elements);b.tints.push(...rgb(c,factor));
  b.params.push(FORM[m]??m,w,h,d);
+ if(fixtureScope?.item)(b.ownership??=[])[b.mat.length/16-1]=fixtureScope.item;
  if(slipBand){
   (b.slips??=[]).push([b.mat.length/16-1,slipBand]);slipBand.batched=true
  }
@@ -101,6 +102,7 @@ function bake(){
   g.setAttribute('finish',new T.InstancedBufferAttribute(new Float32Array(b.params),4));
   const o=new T.InstancedMesh(g,mats.solid,count);
   o.instanceMatrix.array.set(b.mat);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(b.tints),3);
+  if(b.ownership)o.userData.ownership=b.ownership;
   o.computeBoundingSphere();if(b.slips)tieSlips(o,b.slips);o.userData.r=b.r;o.userData.temporary=!!roomBatch;b.parent.add(o);
   if(b.r)chunks.push(o);
   // Let the large staging arrays die as soon as their GPU layout is filled.
@@ -8745,6 +8747,7 @@ function moulded(x,y,z,w,h,d,c,m=7,mode=0,yaw=0,rx=0,rz=0){
  relief(x,y,z,w,h,d,c,m,cushionEdge(mode),yaw,rx,rz)
 }
 function collegeSeat(x,z,turn,key,high){
+ return buildFitting('collegeSeat',()=>{
  looseFixture(x,z,.51,.54,1.15,turn);
  frame(x,z,turn,()=>{
   const linen=[0x6a3931,0x384b4a,0x573536,0x314552,0x4a3b2a][key%5],iron=0x453631;
@@ -8781,6 +8784,7 @@ function collegeSeat(x,z,turn,key,high){
   relief(0,.792,-.219,1.043,1.041,1.093,0x7a563c,7,crest);
   rod([-.145,.783,-.231],[.145,.783,-.231],.013,0x996f38,29,1,8)
  })
+ });
 }
 function scholasticLamp(x,z,on){
  const stand=chasedLathe('writingLamp',[[0,0],[.095,0],[.094,.01],[.084,.021],[.048,.024],[.029,.029],[.021,.048],[.009,.05],[.009,.077]],16);
@@ -8848,6 +8852,7 @@ function deadSlate(x,z,key){
  })
 }
 function readingDesk(x,z,w,fancy,push,phase){
+ return buildFitting('readingDesk',()=>{
  const key=phase==null?abs(round((x+z)*714)):abs(phase);
  const pen=phase!=null&&key%3===1,high=phase!=null&&key%3!==0;
  const c=[0x885739,0x926442,0x806954][key%3];
@@ -8882,6 +8887,7 @@ function readingDesk(x,z,w,fancy,push,phase){
  const chairZ=z-(push?.436:.697);
  contact(x,chairZ,.467,.484,.731);
  collegeSeat(x+.031,chairZ,.163*sin(key*3.843)-.057,key,high)
+ });
 }
 
 
@@ -10132,6 +10138,7 @@ function homage(H){
  fallLight([-2.419,H-.421,.612],[-3.849,.036,3.16],.214,.894,0xb6d3e0,.157)
 }
 function condemnedSofa(x,z,a=0,tilt=0,raised=0){
+ return buildFitting('condemnedSofa',()=>{
  frame(x,z,a,()=>{
   let c=0x3f4a37;
   fixtureBlock(0,0,2.93,.95,0,1.196+raised);
@@ -10148,6 +10155,7 @@ function condemnedSofa(x,z,a=0,tilt=0,raised=0){
   }
   contact(0,0,2.942,1.33)
  })
+ });
 }
 function terrarium(H){
  const h=H-.36;
@@ -10614,6 +10622,7 @@ function readingLamp(x,y,z,size=1,c=0xffce81,pool=true){
  if(pool)glow(x,y+.354*size,z,2.42*size,c,.43)
 }
 function sealedStacks(x,z,a,width,height,rows=6,volumes=16,empty=0){
+ return buildFitting('sealedStacks',()=>{
  frame(x,z,a,()=>{
   fixtureWall(0,height/2,0,width,height,.51,0x34241e,'wood');contact(0,.301,width,.44);
   for(let s of [-1,1]){
@@ -10639,8 +10648,10 @@ function sealedStacks(x,z,a,width,height,rows=6,volumes=16,empty=0){
   }
   for(let h of [.116,height-.064])box(0,h,.219,width+.064,.126,.587,0x563c2d,'wood')
  })
+ });
 }
 function chairOfOak(x,z,a=0,cloth=blueCloth,solid=true){
+ return buildFitting('chairOfOak',()=>{
  if(unitSize!==bodyStep)return frame(x,z,0,()=>inHandscale(()=>chairOfOak(0,0,a,cloth,solid)));
  frame(x,z,a,()=>{
   if(!solid)looseFixture(0,0,.552,.613,1.18);else fixtureBlock(0,0,.552,.613,.051,1.18);
@@ -10654,6 +10665,7 @@ function chairOfOak(x,z,a=0,cloth=blueCloth,solid=true){
   box(0,.94,.255,.493,.527,.086,cloth,43,0,.141);
   vaultRib(0,1.16,.294,.537,.178,.081,oldBell)
  })
+ });
 }
 function orrery(x,y,z,r,c,leaves=7){
  for(let i=0;i<leaves;i++){
@@ -10670,6 +10682,7 @@ function orrery(x,y,z,r,c,leaves=7){
  glow(x,y,z,2*r,c,.39)
 }
 function archivistDesk(x,z,a,c,w=3.2){
+ return buildFitting('archivistDesk',()=>{
  frame(x,z,a,()=>{
   fixtureWall(0,.508,0,w,.903,1.135,bookOil,'wood');
   for(let s of [-1,1])for(let sign of [-1,1]){
@@ -10690,6 +10703,7 @@ function archivistDesk(x,z,a,c,w=3.2){
   for(let j=0;j<5;j++)box(-.213+j*.03,1.082+.009*j,0,.451,.007,.572,0xbdaa88,'cloth',.4-j*.096);
   readingLamp(w*.394,1.054,-.16,1.15,c)
  })
+ });
 }
 
 
@@ -12628,10 +12642,12 @@ function roomLamp(x,z,y,c,kind=0){
  glow(x,y-(kind?1.45:.83),z,2.69,c,.447)
 }
 function bed(x,z,w,d,c,id){
+ return buildFitting('bed',()=>{
  const wd=min(1.04,w),len=min(2.056,d);
  fixtureBlock(x,z,wd,len,0,.66).bedFrame=true;
  bedValance(x,z,wd,len,id,c);
  coverlet(x,z,wd,len,c,id)
+ });
 }
 function booksOnTop(x,y,z,n,c=0x71442f){
  for(let i=0;i<n;i++){
@@ -13155,6 +13171,7 @@ function ruinedLab(b,k,s,H,t,w,d){
 // Different systems failed at different instants. The laundromat was
 // still turning, the grille shut, the entry gate stuck half way.
 function blastedDrum(x,z,c=0x858075,kind=0){
+ return buildFitting('blastedDrum',()=>{
  frame(x,z,0,()=>{
   const steel=0x706052;
   fixtureWall(0,.686,0,.901,1.26,.926,c,4);
@@ -13188,8 +13205,10 @@ function blastedDrum(x,z,c=0x858075,kind=0){
   fireflyMould(.016,.573,.627,9,.451,0xec6b38);
   contact(0,1.1,.983,.931,.68)
  })
+ });
 }
 function scullery(x,z,a,H,c=0x657069){
+ return buildFitting('scullery',()=>{
  frame(x,z,a,()=>{
   fixtureWall(.054,.471,-.016,3.169,.868,.784,c,29);
   box(.043,.928,-.004,3.233,.073,.856,0x544d46,4);
@@ -13236,6 +13255,7 @@ function scullery(x,z,a,H,c=0x657069){
   spatter(-.221,.955,.231,.774,.074,0x4e1810);
   if(H>3.01)catenary([-1.417,H-.296,-.146],[1.717,2.791,.274],.461,.031,0x31271f)
  })
+ });
 }
 function brokenFridge(x,z,a,c=0x706b5e){
  frame(x,z,a,()=>{
@@ -36116,7 +36136,16 @@ function releaseContents(b,instant=false){
   for(let l of slot.lights)if(supported(l.p))l.opacity=0
  }
 }
+// Scope ownership to this model, including nested chair/desk generators.
+let fixtureScope=null;
+function buildFitting(kind,build){
+ if(!roomBatch)return build();
+ const parent=fixtureScope;
+ fixtureScope={kind,item:null};
+ try{return build()}finally{fixtureScope=parent}
+}
 function registerFitting(b){
+ if(fixtureScope){fixtureScope.item=b;b.model=fixtureScope.kind}
  if(roomBatch){
   b.base=groundY;b.owner=roomBatch;b.unit=unitSize;
   fixtures.push(b);roomBatch.members.push([fixtures,b])
@@ -36170,15 +36199,21 @@ function fittingParts(b,root){
   if(!o.isInstancedMesh||!o.userData.temporary||o.material!==mats.solid)return;
   const a=o.instanceMatrix.array;
   for(let i=0;i<o.count;i++){
+   const owner=o.userData.ownership?.[i];
+   if(owner&&owner!==b||o.userData.detached?.has(i))continue;
    let n=i*16,x=a[n+12]-b.x,y=a[n+13],z=a[n+14]-b.z;
-   if(y<b.base+.016||y>limit||abs(x)>b.w+b.d+.19||abs(z)>b.w+b.d+.19)continue;
+   if(!owner&&(y<b.base-.001||y>limit||abs(x)>b.w+b.d+.19||abs(z)>b.w+b.d+.19))continue;
    const X=x*b.ca-z*b.sa,Z=x*b.sa+z*b.ca;
-   if(abs(X)>b.w+.093*u||abs(Z)>b.d+.125*u||o.userData.detached?.has(i))continue;
+   if(!owner&&(abs(X)>b.w+.093*u||abs(Z)>b.d+.125*u))continue;
    const m=new T.Matrix4().fromArray(a,n),size=V().setFromMatrixScale(m);
-   if(max(size.x,size.z)>2*max(b.w,b.d)+.46*u)continue;
+
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
    const bounds=o.geometry.boundingBox.clone().applyMatrix4(m);
-   if(bounds.min.y<b.base-.16*u||bounds.max.y>limit+.44*u)continue;
+   if(!owner){
+    const span=bounds.getSize(V());
+    if(bounds.max.y<b.base+.025*u||bounds.min.y<b.base-.16*u||bounds.max.y>limit+.44*u||
+       max(span.x,span.z)>2*hypot(b.w,b.d)+.47*u)continue
+   }
    const key=b.bedFrame&&abs(y-b.base-.334*u)<.002&&size.x>b.w?'slat'+round(Z*10/u):
     abs(y-b.base-.8*u)<.002&&size.z>.5*u?'board'+round(X*10/u):
     max(size.x,size.z)>max(b.w,b.d)*1.24?'panel'+round((y-b.base)*4/u):
@@ -36276,11 +36311,22 @@ function settleFittings(dt,flush){
   }
   m.makeRotationFromQuaternion(rot).setPosition(pos).multiply(g.local);
   const out=new T.Matrix4();
+  const sleep=flush||g.age>3||g.age>.5&&v.lengthSq()<.003&&spin.lengthSq()<.006;
+  if(sleep){
+   // A rotated bounding box can touch the floor well before a curved mesh.
+   let low=Infinity;
+   for(const part of g.parts){
+    const a=part.o.geometry.attributes.position;
+    const t=out.multiplyMatrices(m,part.m).elements;
+    for(let k=0;k<a.count;k++)low=min(low,t[1]*a.getX(k)+t[5]*a.getY(k)+t[9]*a.getZ(k)+t[13])
+   }
+   if(Number.isFinite(low))m.elements[13]+=b.base+.006-low
+  }
   for(const {o,i,m:base} of g.parts){
    if(!o.parent)continue;
    o.setMatrixAt(i,out.multiplyMatrices(m,base));o.instanceMatrix.needsUpdate=true
   }
-  if(flush||g.age>3||g.age>.5&&v.lengthSq()<.003&&spin.lengthSq()<.006)tumbling.splice(j,1)
+  if(sleep)tumbling.splice(j,1)
  }
 }
 
