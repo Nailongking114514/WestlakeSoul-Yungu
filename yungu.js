@@ -8542,6 +8542,124 @@ function lostPartition(s,t,H,key,detail){
 }
 
 
+// ---- 07-bench.js ----
+// Reserve a real bench instead of laying a control panel over another appliance.
+// The solid bench and its collision are identical in both detail passes.
+function occupiedBench(s,t,j,side){
+ if(!j||t>=12||s.reading!=null||s.w<6.1||s.use!=='lab')return false;
+ const rows=workRows(s.cut||s.d);
+ for(let k=0;k<rows-1;k++){
+  const row=1+(s.variant+k)%(rows-1);
+  for(let dir of [1,-1]){
+   const sign=s.variant%2?dir:-dir;
+   if(!disabledKit(s,row,sign,t))return row===j&&sign===side
+  }
+ }
+ return false
+}
+function apparatusRun(id,s,t,m,v,H){
+ const d=s.cut||s.d,rows=workRows(d),width=min(s.w*.266,1.52);
+ for(let j=1;j<rows;j++)for(let side of [-1,1])if(occupiedBench(s,t,j,side)){
+  const x=side*(s.w/2-width*.5-.173),z=workStop(d,j,rows,s.variant);
+  const iron=0x393f42,brass=0x987751,glass=0x6a8a8e,c=fixtureTints[m]||disciplines[t][1];
+  let installed=false;
+  const original=random;random=rng(v+1221);
+  frame(x,z,-side*PI/2,()=>{
+   const y=1.079;
+   // Rails, a buckled extraction canopy and a service tube back to the riser.
+   for(let u of [-1,1]){
+    cyl(u*1.034,1.762,-.463,.032,1.352,iron,29,16);
+    rod([u*1.034,2.411,-.451],[u*1.034,2.411,.354],.021,brass);
+    for(let h of [1.13,2.129,2.361])cyl(u*1.034,h,-.463,.052,.067,brass,29,16)
+   }
+   if(t>=5&&t<8){
+    // Optical rails have no fume hood. Two shuttered lamps illuminate the slit.
+    for(let k of [-1,1]){
+     rod([k*1.036,2.363,-.45],[k*.582,2.521,.071],.024,iron);
+     cyl(k*.582,2.513,.071,.101,.211,iron,4,18,.51);
+     cyl(k*.582,2.402,.071,.074,.011,c,40,16)
+    }
+    rod([-1.043,2.297,-.409],[1.043,2.297,-.409],.019,brass);
+    for(let i=-3;i<=3;i++)box(.13*i,1.118,-.092,.091,.083,.497,iron,29);
+    for(let j=0;j<3;j++)dogear(-.734,y+.008+.006*j,.312,.24*j-.174,.744,j===0,j)
+   }else{
+    moulded(0,2.426,-.051,2.19,.134,.934,iron,4,0,0,.024);
+    box(.016,2.344,.304,1.692,.021,.039,c,40);
+    for(let i=-9;i<=9;i++)box(i*.099,2.421,.417,.061,.046,.008,0x161414,4);
+    cyl(.627,(2.471+H)*.5,-.319,.129,H-2.47,iron,4,20);
+    for(let i=0;i<7;i++)cyl(.627,2.562+i*.058,-.319,.144,.021,brass,29,20)
+   }
+   catenary([-.91,2.36,.117],[-.203,y+.227,.23],.478,.013,0x181716,15);
+   catenary([.986,2.368,-.382],[.272,y+.183,.084],.42,.012,brass,16);
+   if(t<3){
+    for(let i=-1;i<=1;i++){
+     inductionCoil(i*.453,1.831,-.341,.211,i===0?brass:0x774126,.01,13);
+     rod([i*.453,y,-.401],[i*.453,1.893,-.401],.041,iron)
+    }
+    for(let i=0;i<5;i++)rod([-.78+i*.062,y,.321],[-.452+i*.048,y+.048,-.096],.008,brass)
+   }else if(t===3||t===4){
+    for(let i=0;i<7;i++){
+     const u=-.871+.163*i;
+     if(i===3)continue;
+     sampleFlask(u,y,-.303,.071+.022*sin(i),i%2?glass:0x998054,i);
+     catenary([u,y+.173,-.303],[u+.256,2.351,-.229],.272,.007,brass)
+    }
+    if(t===3)rosette(.636,y+.089,-.167,.697,c,2,11);
+    else for(let i=0;i<18;i++)cyl(.607,y+.083+i*.049,-.219,.105,.017,i%3?brass:iron,29,21);
+    for(let i of [-1,1]){
+     rod([.607+i*.142,y,-.219],[.607+i*.142,2.236,-.219],.013,brass);
+     rod([.607+i*.142,2.206,-.219],[.607,2.206,-.219],.016,brass)
+    }
+    for(let j=0;j<4;j++){
+     sampleFlask(-.868+.132*j,y,.317+.041*sin(j*2),.057,j%2?0x526660:0x69543e,2);
+     box(-.868+.132*j,y+.043,.372+.041*sin(j*2),.044,.008,.003,0x442f21,7)
+    }
+    rod([.607,2.211,-.219],[.607,1.969,-.219],.043,iron);
+    catenary([.607,1.171,-.219],[.139,1.472,.454],.117,.016,brass,17);
+    dogear(.671,y+.007,.39,.293,.814,true,1)
+   }else if(t<8){
+    orrery(.471,1.789,-.204,.396,c,6);
+    monitorShell(-.486,1.841,-.383,.739,0x749397);
+    for(let j=0;j<3;j++)rod([-.878,y,-.296+j*.113],[-.351,1.596,-.241],.014,brass)
+   }else{
+    for(let j=0;j<4;j++){
+     const u=-.776+j*.488;
+     if(j===v%4){spatter(u,-.224,.27,.62,y+.002);continue}
+     hangingAmber(u,1.841,-.194,.177,j);
+     catenary([u,2.373,-.143],[u,1.996,-.194],.047,.016,0x62352d);
+     lifeline([u,1.709,-.194],[.163,1.152,.113],.018,12,0x632824,.136,j)
+    }
+    for(let u of [-1,1]){
+     const X=u*.71;
+     cyl(X,y+.039,.242,.188,.073,iron,4,24);
+     for(let j=0;j<6;j++){
+      const a=j*TAU/6;
+      cyl(X+.155*cos(a),1.424,.242+.155*sin(a),.009,.608,brass,29,12)
+     }
+     cyl(X,1.727,.242,.179,.041,iron,29,24);
+     if(u<0||v%2)hangingAmber(X,1.433,.242,.129,v%3?0x703725:0x9b7962,1);
+     for(let j=0;j<5;j++)lifeline([X,1.352,.241],[X+.177*sin(j),1.151,.197+.153*cos(j)],.046,.009,0x602823,.091,j)
+    }
+   }
+   if(v%3===2)for(let j=0;j<3;j++)dogear(.734,y+.011+.004*j,.471,.24*j,.634,true,j);
+   glow(.114,1.978,.303,1.87,c,.537);
+   fallLight([0,2.352,.134],[.221,y+.149,.399],.117,.58,c,.173);
+   const point=xyz(0,.064,width*.5+.102);
+   const accessible=[0,-.58,.58].some(u=>availableStep(xyz(u,.064,width*.5+.54),{radius:footRadius,size:bodyStep,layer:0})&&
+    !blockedPath(xyz(u,.064,width*.5+.54),point));
+   if(m&&accessible){
+    const station=witnessBench(id,m,0,y,.449,0,v);
+    // Cast from the control edge rather than through the solid bench below it.
+    station.pos.copy(point);installed=true
+   }
+   else {frame(0,0,0,()=>fieldNotes(-.238,.214,v),.23);sampleFlask(.217,y,.267,.067,c,1)}
+  });
+  random=original;return installed
+ }
+ return false
+}
+
+
 // ---- 07-bindery.js ----
 // One shared gilt type block. Nothing is rendered into the view or labelled
 // in HUD space. Each book carries its title in its own curved spine UVs.
@@ -11244,6 +11362,142 @@ function cyclicalFace(x,y,z,r,v,ice=false){
 }
 
 
+// ---- 07-occupation.js ----
+// Prefer the wall opposite existing office displays. All marks stay out of door swings.
+function workMode(t,s,v,ash){
+ if(ash)return v%3===1?null:['seed','pyre','tide'][v%5%3];
+ if(s.use==='meeting')return v%3?'record':null;
+ if(s.use==='study')return v%4===1?'press':null;
+ if(v%4===3)return null;
+ return ['magnet','magnet','clutch','crystal','still','delay','index','index','cradle','colony','cradle','colony','clutch','roll'][t]
+}
+function workHistory(s,t,h,v,ash){
+ const side=s.variant%2?-1:1,d=s.cut||s.d,office=s.use==='study'||s.use==='meeting';
+ const mem=random;random=rng(v);
+ const c=disciplines[t][1],brass=0x92643e;
+ frame(side*(s.w*.5-.148),d*(.37+.21*random()),-side*PI/2,()=>{
+  if(ash){
+   // The blast tore the pipe outwards. Organic growth now spans the gap.
+   const tilt=v%2?.21:-.36;
+   for(let i=-2;i<=2;i++){
+    const y=1.83+i*.209;
+    rod([-.971,y,.02],[-.21,y+tilt,.22],.021+i*.003,0x433532);
+    rod([.933,y,.03],[.271,y-.177,.21],.029,brass);
+    lifeline([-.21,y+tilt,.22],[.271,y-.177,.21],.018,9,i%2?0x512320:0xba997d,.06+i*.021,i+3);
+    if(i%2)graft(-.155,y,.146,.354,.651,.202,0x49302b,tilt,2)
+   }
+   scree(.132,.461,.59,11,0x302929);
+   if(v%3===2)hangingAmber(.102,1.433,.26,.181,3);
+  }else if(office){
+   if(v%3===1){
+    // Only an unplugged monitor and the outline of the removed one remain.
+    monitorShell(-.348,1.69,.026,.664,0x677c77);
+    box(.362,1.702,-.017,.643,.419,.014,0x413b33,2);
+    catenary([-.33,1.48,.083],[.561,.228,.178],.36,.012,0x281b16);
+    for(let j=0;j<4;j++)box(.364+(j%2-.5)*.563,1.69+(floor(j/2)-.5)*.356,.009,.032,.033,.021,brass,29)
+   }else{
+    const n=4+v%5;
+    moulded(0,1.535,.087,1.328,.061,.266,0x52372d);
+    for(let j=0;j<n;j++){
+     if(j===2)continue;
+     bindVolume(-.559+j*.114,1.568,.104,.095,.282+.041*sin(j),.174,j%3?0x3f4943:0x724135,j===3?.177:0)
+    }
+    if(s.use==='meeting')porcelainCup(.462,1.568,.104,0xbaa483,.81);
+    else darkSlide(.422,1.79,.033,.303,.307,v%4,-.073)
+   }
+  }else if(t===3||t===5||t===6||t===7){
+   const y=2.056;
+   box(0,y,.019,1.401,.653,.041,0x212729,4);
+   for(let i=-8;i<=8;i++){
+    if(abs(i)===2)continue;
+    const x=i*.074;
+    box(x,y+.082*sin(i*.482),.051,.008,.181+.194*abs(cos(i*1.73)),.008,i%5?0x877557:c,i%5?29:40)
+   }
+   if(t===3)rosette(.561,y,.118,.386,c,1,8);
+   else if(t===5)brokenClock(.741,y-.193,.139,.233,.12);
+   else figureChalk(.314,1.341,.021,.56,.439,4)
+  }else if(t>=8&&t<=11){
+   for(let i=-1;i<=1;i++){
+    const x=i*.314;
+    rod([x,2.401,.019],[x,2.401,.21],.016,brass);
+    if(i===0&&v%2){leak(.024,1.527,.021,.297,1.638,0,0x4d1614);continue}
+    hangingAmber(x,2.043,.205,.113,abs(i));
+    catenary([x,1.905,.219],[x*.44,.915,.057],.18,.012,0x663127)
+   }
+   rod([-.49,2.401,.181],[.51,2.401,.181],.018,brass)
+  }else if(t===4||v%3===1){
+   // Slipped extractor sash with a row of hand-labelled receivers behind glass.
+   for(let j of [-1,1]){
+    moulded(0,1.848+j*.367,.099,1.314,.067,.326,0x404843,4);
+    box(j*.611,1.85,.085,.044,.687,.303,0x463e38,4)
+   }
+   for(let i=0;i<6;i++)if(i!==v%6)sampleFlask(-.468+i*.178,1.516,.093,.059+.016*sin(i),i%2?c:0xa6a797,i);
+   box(.107,1.983,.251,1.012,.392,.012,0x657578,60,0,0,.09);
+   for(let j=0;j<9;j++)box((j-4)*.115,2.279,.099,.078,.046,.183,0x262421,4)
+  }else{
+   const y=2.141;
+   rod([-.79,y,.084],[.749,y,.084],.042,brass);
+   for(let i=0;i<4;i++){
+    const x=(i-1.5)*.316;
+    catenary([x,y,.084],[x+.204,1.532+.264*cos(i),.166],.21,.017,i%2?0x272224:0x6e362e);
+    if(i===v%4)inductionCoil(x,1.688,.153,.144,brass)
+   }
+  }
+ });
+ random=mem
+}
+function bedsideHistory(x,z,sign,who,compact,v,ash){
+ const old=random;random=rng(v);
+ frame(x+sign*.407,z-.148,-sign*PI/2,()=>{
+  if(ash){
+   // Bed rail fused with someone else's research apparatus.
+   for(let i=0;i<5;i++){
+    let p=(i-2)*.184;
+    rod([p,.717,.032],[p+.178,1.31+.103*i,.119],.023,0x454034);
+    if(i%2)graft(p,1.013,.111,.176,.52,.14,0x5e3123,i*.27,1)
+   }
+   if(v%2)inductionCoil(.112,1.423,.127,.167,0x77523d);
+  }else if(compact&&who%2===0){
+   moulded(0,1.724,.089,1.016,.044,.203,0x50352b);
+   for(let i=0;i<4;i++)sampleFlask(-.373+.118*i,1.751,.089,.046,i%2?0x91baa5:0xc58a57,i);
+   booksOnTop(.122,1.749,.079,3+v%3);
+   figureChalk(.093,1.36,.015,.533,.362,5)
+  }else if(who===1||compact){
+   rod([-.592,1.833,.05],[.571,1.833,.05],.014,0x655542);
+   const tone=compact?0x867d6c:[0x6a3238,0x495866,0x463a32][v%3];
+   for(let i=0;i<7;i++){
+    const u=(i-3)*.066;
+    moulded(u,1.397+.021*cos(i),.093+.018*sin(i*2),.091,.834+.04*sin(i),.063,tint(tone,.86+.09*cos(i)),43,0,.137*sin(i),0,u*.16)
+   }
+   for(let s of [-1,1])moulded(.242*s,1.519,.083,.12,.494,.103,tone,43,0,0,.1,.202*s);
+   if(v%3===2)leak(-.061,1.183,.149,.195,.46,0,0x491413)
+  }else if(who===2){
+   catenary([-.542,1.783,.039],[.57,1.71,.041],.083,.006,0x8c6837);
+   for(let i=0;i<5;i++)if(i!==v%5)darkSlide((i-2)*.209,1.56+.071*cos(i*1.49),.062,.18,.189,i,.07*sin(i))
+  }else if(who===3){
+   housingLamp(.316,1.489,.062,0xc9884a,.38);
+   for(let i=0;i<3;i++)rod([.288,1.456,.051],[-.168+i*.041,.751,.141],.009,0x312323)
+  }
+ });random=old
+}
+function suspendedArchive(id,s,v,x){
+ const sign=Math.sign(x),z=.427;
+ // Not a cabinet: the broken supports point down, while loose matter climbs the wall.
+ const mem=random;random=rng(v+902);
+ for(let j=0;j<7;j++){
+  const u=x+.216*sin(j*2.2),h=.56+j*.271;
+  if(j%2)dogear(u,h,z,.59*j,.68,false,j);
+  else graft(u,h,z,.136,.196,.162,0xb7ae97,j,1);
+  if(j<6)rod([u,h,z],[x+.216*sin((j+1)*2.2),h+.271,z],.005,0xb8b8a9)
+ }
+ if(v%2===0)orrery(x,2.34,z,.314,0xbbcfea,4);
+ else lifeline([x,2.239,z],[x+sign*.291,2.797,z-.178],.013,9,0x76403f,-.12,5);
+ witnessBench('qi.'+id,v%2?'tide':'eclipse',x,.086,z,.112*sign,v);
+ glow(x,1.483,z,1.47,0x9aaed5,.253);
+ random=mem
+}
+
+
 // ---- 07-precincts.js ----
 // The structural screen and the associated equipment are generated in
 // separate passes. Each function uses the same integer plan and metre basis.
@@ -12524,6 +12778,7 @@ function labRoom(b,S,k,H){
     box(x-s*deskW*.49,.466,z+L*.231*a,.041,.759,L*.43,0x9b9c91,'metal');
     box(x-s*deskW*.512,.754,z+L*.231*a,.039,.036,.213,bronze,'metal')
    }
+   if(occupiedBench(S,theme,j,s))continue;
    if(j===0&&theme<12&&(s>0||[0,3,4,8,9,11].includes(theme)))continue;
    if(t%3===0||s===-1){
     box(x,1.443,z+.16,deskW*.74,.751,.99,0xa4a69f,'metal');
@@ -12705,6 +12960,24 @@ function valveDrain(x,z,y=.068){
 }
 
 
+// ---- 07-service.js ----
+function serviceCart(id,m,v){
+ const iron=0x414344,brass=0x936741;
+ for(const y of [.204,.825])moulded(0,y,0,1.046,.041,.567,iron,4);
+ for(const s of [-1,1])for(const t of [-1,1]){
+  cyl(.463*s,.511,.23*t,.017,.829,brass,29,10);
+  cyl(.463*s,.115,.23*t,.069,.046,0x2a2521,4,16,1,0,PI/2);
+ }
+ if(m==='press'||m==='index'||m==='roll'){
+  booksOnTop(-.356,.228,0,6);dogear(.224,.247,0,.218,.711,false,1)
+ }else if(m==='pyre'||m==='seed'){
+  graft(.082,.523,.083,.615,.664,.377,0x512a1e,.043,1);
+  spatter(.235,.164,.35,.56)
+ }else for(let j=0;j<4;j++)sampleFlask(-.324+.182*j,.227,.014,.061+.014*(j%2),0x9e875d,j);
+ return witnessBench(id,m,0,.852,0,0,v)
+}
+
+
 // ---- 07-traces.js ----
 // The closed bay always has silhouettes at the far end, even on a long
 // sight line from the passage. Small shelf dressing only streams up close.
@@ -12790,6 +13063,7 @@ function ruinedLab(b,k,s,H,t,w,d){
  const deskW=min(w*.266,1.52),L=min(2.567,(d-1.38)/rows*.93),u=w*.5-.253;
  for(let j=0;j<rows;j++)for(let a of [-1,1]){
   const z=workStop(d,j,rows,s.variant),x=a*(w*.5-deskW*.5-.173),id=disabledKit(s,j,a,t),phase=s.variant+j*2+a;
+  if(occupiedBench(s,t,j,a))continue;
   if(id===0){
    damagedBench(x,z,-a*PI/2,deskW,L,t,c,phase);
    if(j&&phase%3===1){
@@ -13502,6 +13776,10 @@ function athleticsHall(b,k,H){
    if(lit&&j%2)glow(x,H-2.531,z,8.311,0xcab78a,.49)
   }
  }
+ for(const s of [-1,1])frame(30.524*s,24.17,PI,()=>{
+  inHandscale(()=>serviceCart(b.id+'.line'+s+'.'+k,ashVeil.visible?'pyre':s<0?'timer':'night',k+4));
+  for(let j=0;j<4;j++)box(.741+.16*j,.084,-.132,.042,.027,.412,antiqueLinen,13)
+ });
  // The west court retains an open central lane through every phase.
  for(let post of [-1,1]){
   const x=post*30.524;
@@ -13729,6 +14007,12 @@ function sideLibrary(b,k,H,side,lo,hi,start,last,kinds,zones,seed=0){
    const wide=w>=6.38&&D>=5.14,c=wide?2.236:1.186,h=wide?min(3.113,H-.691):2.264;
    partition(w,H-.179,c,h,skin);
    addDoor(0,0,0,c,h,wide?'lab':'room',id);
+   if(w>c+1.83&&hauntKey(id)%4===0){
+    frame((w*.5-.614)*side,.322,0,()=>inHandscale(()=>{
+     const m=['record','press','record','night','press','night','roll','clutch','press','sluice','night','timer','night','magnet','record','roll','roll'][kind];
+     shelfMemory(id,ashVeil.visible?'pyre':m,0,0,hauntKey(id))
+    }))
+   }
    floorLabel(0,h+.306,-.174,min(1.93,w*.419),.313,publicRoomLabels[kind],PI);
    if(h+1.113<H)vaultRib(0,h-.126,-.179,c+.441,.966,.217,brass,kind%3);
    for(let v of [-1,1]){
@@ -14359,6 +14643,7 @@ function waitingRoom(b,k,H){
  const alley=b.id==='F17W';
  for(let side of [-1,1]){
   const w=W-9.561,z=-D+(alley?2.1:4.24),X=(W+4.819)*.5*side;
+  if(side===(k%2?1:-1))frame(X,z+1.673,0,()=>inHandscale(()=>serviceCart(b.id+'.meal'+k,ashVeil.visible?'seed':'meal',k+2)));
   if(!alley)mealWindow(X,z,w,H,side>0?3:0,shade,b.id);
   else{
    scullery(X,z,.0,H,0x64483b);
@@ -14491,6 +14776,7 @@ function boilVessel(x,z,s=1,high=true){
 }
 function boilingRoom(b,H){
  const W=b.w*.5,D=b.d*.5;
+ frame(20,-12.627,0,()=>inHandscale(()=>serviceCart(b.id+'.boil',ashVeil.visible?'pyre':'sluice',7)));
  const hot=0xff451d,mist=0x8bafac;
  for(let s of [-1,1]){
   const X=s*20,Z=-14.847;
@@ -15591,6 +15877,7 @@ function librarySinew(b,k,H,t){
  for(const [j,[x,z]] of libraryBoxes[k].entries()){
   const id='lending.'+k+'.'+j;
   frame(x,z,k+1.71*j,()=>inHandscale(()=>{
+   if(j===0||j===3){serviceCart(id,ashVeil.visible?'seed':j===0?'press':'index',k+j);return}
    placedObject(id,j===2?'chest':j%2?'urn':'cache',0,.065,0,.138*j,{seed:k*4+j,brew:(k+j*2)%10});
    if(j===1||j===3)placedObject(id+'.box','cache',.804,.047,.12,.622,{seed:k*7+j,brew:(6+k)%10})
   }))
@@ -17199,8 +17486,11 @@ function attendanceDesk(q,w,d,h,id,cloth,gem){
  });
  const x=-s*pos;
  frame(x,z+.273,PI-.147*s,()=>{
+  if(coffee||variant%3===0){
+   serviceCart(q.id,ashVeil.visible?'pyre':coffee?'meal':'roll',variant);return
+  }
   const packed=(variant%4===2||coffee);
-  const o=placedObject(q.id,packed?'cache':'urn',0,.083,.139,.217,{seed:variant,brew:(variant+3*q.k)%9,sleeper:variant%12===5});
+  const o=placedObject(q.id,packed?'cache':'urn',0,.083,.139,.217,{seed:variant,brew:(variant+3*q.k)%9});
   if(o){
    contact(0,.137,.733,.773);
    trace(0,.236,.711,.977,.071,47,0x5a1f1e,.083);
@@ -19030,7 +19320,11 @@ function sublevelInterior(b,H){
   for(let j of [-1,1]){
    let u=f*j,v=z-1.961-j*.629;
    frame(u,v,-j*PI*.177,()=>{
-    const o=inHandscale(()=>placedObject(b.id+'.sump',j<0?'urn':'cache',0,.087,0,.061,{seed:i,brew:(4+i+j)%10,sleeper:j>0&&i===4}));
+    if(j>0){
+     const station=inHandscale(()=>serviceCart(b.id+'.sump',ashVeil.visible?'pyre':i%2?'sluice':'clutch',i));
+     station.area=under;return
+    }
+    const o=inHandscale(()=>placedObject(b.id+'.sump',j<0?'urn':'cache',0,.087,0,.061,{seed:i,brew:(4+i+j)%10}));
     if(o)o.area=under
    })
   }
@@ -25970,24 +26264,25 @@ function inkFromYunqi(b,k,s){
  // by its contents, across unload, death, and reload.
  for(let sign of [-1,1]){
   const x=sign*p;
-  if(sign===1||seed%3!==1){
+  if(sign===1&&seed%4!==2||sign===-1&&seed%3===0&&seed%4!==2){
    filletCase(x,1.028,.358,.738,.053,.47,0x443938);
    for(let s of [-1,1])rod([x+s*.281,.774,.134],[x+s*.281,1.008,.511],.026,coldCopper,29);
    if(sign===1){
     placedObject(id,'codex',x,1.06,.364,.071*a,{book,seed,style:6,archive:label});
     leak(x,1.15,.141,.331,1.317,0,0x5e1f1b)
    }else{
-    placedObject(id,'dial',x,1.06,.371,.131*a,{book,seed,style:0,recital:index});
+    if(seed%5===0)placedObject(id,'dial',x,1.06,.371,.131*a,{book,seed,style:0,recital:index});
+    else witnessBench(id,'eclipse',x,1.062,.354,0,seed);
     catenary([x,1.12,.348],[x-.264,1.875,.143],.287,.019,0x131218)
    }
   }
  }
- const pot=placedObject(id,seed%3===1?'cache':'urn',-p,.064,.83+seed%3*.113,a*.216,{seed,brew:4+(s.i+k)%6});
- if(pot)pot.sleeper=seed%11===1;
+ if(seed%4===2||seed%3===1)suspendedArchive(id,s,seed,-p);
+ else if(seed%5===0)placedObject(id,seed%3===1?'cache':'urn',-p,.064,.83+seed%3*.113,a*.216,{seed,brew:4+(s.i+k)%6});
  if(seed%3!==0){
-  placedObject(id,'chest',.043,.063,d-1.084,PI,{seed,brew:4+seed%6,equip:seed%17===1?equipmentSeal(b,k,s,7):-1})
+  if(seed%17===1||seed%4===0)placedObject(id,'chest',.043,.063,d-1.084,PI,{seed,brew:4+seed%6,equip:seed%17===1?equipmentSeal(b,k,s,7):-1})
  }else{
-  placedObject(id,'mirror',-.026,1.37,d-.743,PI,{style:13,seed,echo:true});
+  placedObject(id,'mirror',-.026,1.37,d-.743,PI,{style:13,seed,echo:true,plate:index});
   filletCase(0,1.256,d-.64,1.044,2.329,.094,0x51413c)
  }
 }
@@ -27482,7 +27777,9 @@ function guardianTick(step,pose=true){
   const dt=step*(e.bound>0&&!e.boss?0:e.chill>0?.44:1);
   e.hiddenFor=covered?e.hiddenFor+step:0;
   const joins=!covered&&e.chorus!=null&&hearsBrood(e,step,homeD,peaceful);
-  e.active=holdGround(e,step,joins||homeD<wake&&(e.boss&&was||d<wake+1.369),covered,peaceful);
+  const duty=!covered&&!peaceful&&roomDuty(e,d);
+  const distracted=duty&&(duty.life||d>5.73&&e.seed%2===0&&!joins);
+  e.active=holdGround(e,step,!distracted&&(joins||homeD<wake&&(e.boss&&was||d<wake+1.369)),covered,peaceful);
   if(e.active&&!was)guardInterval(e);
   if(!e.active&&was)resetEnemy(e);
   const faceVisible=!covered||e.active||d<2.63;
@@ -27490,7 +27787,7 @@ function guardianTick(step,pose=true){
   if(!faceVisible)continue;
   makeResident(e);e.shade.visible=true;if(pose)revealInlays(e,d);
   if(!e.active){
-   const striding=peaceful&&(!save.peace||phase!=='play')?0:patrolStep(e,step,d);
+   const striding=peaceful&&(!save.peace||phase!=='play')?0:duty?attendStation(e,duty,step):patrolStep(e,step,d);
    if(pose)residentPose(e,striding?e.stride:clockTime*.72+e.seed,striding,0,0);continue
   }
   if(!was&&e.boss){
@@ -31486,7 +31783,8 @@ function relicMaster(kind){
  const box=(x,y,z,w,h,d,c,m=HIDE,rx=0,ry=0,rz=0)=>part(g,cube(),x,y,z,w,h,d,c,m,rx,ry,rz);
  const circ=(x,y,z,r,t,c,m=PLATE,a=0,n=24)=>part(g,hoop(t,n),x,y,z,r,r,r,c,m,a);
  const pin=(x,y,z,r,l,c,m=PLATE,a=0,n=16)=>part(g,cylinder(n),x,y,z,r,l,r,c,m,a);
- if(kind==='codex'||kind==='dial'||kind==='needle'||kind==='urn'||kind==='bloom'||kind==='mirror'||kind==='negative'||kind==='bell'||kind==='striker'){
+ if(kind.startsWith('instrument'))memoryParts(kind,g,box,circ,pin);
+ else if(kind==='codex'||kind==='dial'||kind==='needle'||kind==='urn'||kind==='bloom'||kind==='mirror'||kind==='negative'||kind==='bell'||kind==='striker'){
   estateEnamel(g,kind,box,circ,pin);
  }else if(kind==='cache'||kind==='chest'){
   const w=kind==='chest'?.693:.514,d=kind==='chest'?.387:.36;
@@ -32619,11 +32917,18 @@ function readEcho(i){
 }
 function mourningPair(b,k,s,home){
  const id=roomId(b,k,s.i),four=s.bin==='college',style=home?four?b.index:b.id[0]==='F'?4:5:6+studyIndex(b,k,s);
+ // A damaged mirror or rung bell in an old save always stays where it was.
+ const seen=record().visits;
+ if(!seen['item.'+id+'.mirror']&&!seen['item.'+id+'.bell']){
+  const row=floorBays(b,k).filter(t=>!t.theatre&&(home||studyIndex(b,k,t)===style-6));
+  const first=row.slice(0,Math.min(6,row.length));
+  if(first[hauntKey(b.id+'.'+k+'.'+style)%first.length]?.i!==s.i&&hauntKey(id)%11!==0)return
+ }
  const info={style,seed:s.variant,echo:true},tot=s.variant+k*5,side=tot%2?1:-1;
  let X,Y,Z,a;
  if(home){
   X=four?.875*side:-min(1.307,s.w*.5-.61);Z=four?collegeApron+.43:.234;a=four?-side*PI/2:0;
-  placedObject(id,'mirror',s.w*.5-.406,1.269,.584,-PI/2,{...info,sleeper:tot%13===1})
+  placedObject(id,'mirror',s.w*.5-.406,1.269,.584,-PI/2,{...info})
  }else{
   let post=-((s.variant+7*k)%2?-1:1);
   X=side*min(1.682,s.w*.5-.871);Z=(s.cut||s.d)-.328;a=PI;
@@ -32633,7 +32938,7 @@ function mourningPair(b,k,s,home){
   if(s.use==='study'||s.use==='meeting'||(!s.extra&&s.variant%3===0)||s.extra&&(s.w>18||s.w<7.12)){
    X=-post*min(2.884,s.w*.5-.648);Z=.242;a=0
   }
-  placedObject(id,'mirror',post*min(1.965,s.w*.5-.532),1.294,.24,0,{...info,sleeper:tot%11===4})
+  placedObject(id,'mirror',post*min(1.965,s.w*.5-.532),1.294,.24,0,{...info})
  }
  frame(X,Z,a,()=>{
   box(0,1.547,-.093,.279,.638,.174,0x3b241e,7);
@@ -32653,6 +32958,35 @@ function struckBack(q,delay=0){
  splinters(p,0xc8994e,35,.663);
  toast('镜背回音　·　'+mirrorScript[q.style][0]+'　　星砂 +'+(r.dust-start)+'　·　J 残页');
  return true
+}
+// Yunqi silver predates the residential bells. A sky reading anywhere on
+// the old campus works in either discovery order, even after streaming out.
+function oldPlate(q){
+ const v=record().visits;
+ if(!q.stage){toast('镜面没有镀银，光却从背后漏出来。　·　攻击击碎镜面');return}
+ const f=126+q.plate*27;
+ chime(f,.094,.67,.031,'sine',f*1.5);
+ if(!v['observed.origin']){
+  toast('底板上凿着三道弧。先找云栖的遮星盘。');return
+ }
+ if(!q.image)q.image=sceneProp(q.g,'instrumentOrbit',0,.25,-.036);
+ q.image.rotation.z=.272*q.plate;
+ sparkLight(q.point,0xb4c9ff,2.13,.49,1.16);
+ chime(f*2,.084,.863,.271,'sine',f);
+ const memories=[
+  '排号一直到十二。倒影里，第十三把伞撑在水下。',
+  '轮子在月面上轧出一道沟，沟底露出了另一片天空。',
+  '他在纸上写下病人的名字，病床才开始有了重量。',
+  '那道白痕先照亮了镜底。五年以后，人们才造出第一台相机。',
+  '最末一张弃权票上，留着主持人的指印。',
+  '饭卡里扣了两份钱。窗外只站着一个人和他的影子。',
+  '床下的人说，天花板上那张床才是他的。',
+  '搬运工签收了整座楼。日期比开工早了十一年。',
+  '旧图上，云谷行政楼的阴影一直落到这里。',
+  '梁柱的另一端，有人在把火后的云谷吊回天上。'
+ ];
+ toast(memories[q.plate]);
+ if(!v['silver.'+q.plate]){v['silver.'+q.plate]=1;writeSave()}
 }
 function mirrorFalls(q){
  for(let i=0;i<6;i++)chime(541+i*447,.09,.414,.053*i,'triangle',345+i*162);
@@ -33170,7 +33504,7 @@ function drawSparks(){
  }
 }
 function clearTransient(){
- frightStep(0,true);
+ while(splinterBodies.length)splinterBodies.pop().o.removeFromParent();
  followLight(0,true);
  for(let x of ghosts.values())x.g.visible=false;
  aura.duration=0;sparks.length=fxLight.length=spindles.length=scraps.length=0;
@@ -41129,12 +41463,25 @@ function residentLoot(b,k,s,i,w,d,sign,compact){
  const j=compact?(b.id.startsWith('F')?4:5):b.index;
  const book=4*j+(s.i+2*k+i)%4;
  const yaw=sign<0?1.451:-1.451;
- // In every suite one can read, operate something, and destroy something.
+ const suite=roomId(b,k,s.i),hash=hauntKey(suite),slot=(hash>>>8)%(compact?2:4);
+ const ash=ashVeil.visible;
+ const who=compact?(s.i%2?1:0)+(i?2:0):((s.variant+23*k+s.i+i)%4);
+ bedsideHistory(x,z,sign,who,compact,hash+i,ash);
+ if(ash){
+  if(i===slot&&hash%3!==0)witnessBench('ash.'+id,hash%2?'seed':'pyre',x,.712,end+.094,yaw,hash);
+  else if((hash+i)%3===0)placedObject(id,'codex',x-.17*sign,top,end+.079,yaw,{book,style:j,seed:v+i});
+  return
+ }
+ if(hash%6===1&&(i===slot||i===(slot+(compact?1:3))%(compact?2:4))){
+  witnessBench(suite,i===slot?'key':'drawer',x,.718,end+.074,yaw,hash,suite);
+  return
+ }
+ if(i===slot&&hash%4===0){witnessBench(id,compact?'record':'night',x,.719,end+.08,yaw,hash);return}
+ if((hash>>>i)%5===0)return;
  const kinds=compact?[(s.i+k)%2?'dial':'codex',s.i%3?'cache':'urn']:['codex','dial','cache','urn'];
  const kind=kinds[(i+v)%kinds.length];
  const offset=kind==='codex'?.17:kind==='dial'?.104:.015;
- const point=placedObject(id,kind,x-offset*sign,top,end+.079,yaw,{book,style:j,seed:v+i,brew:(j*6+s.i+i+k)%7});
- if(point)point.sleeper=kind==='urn'&&s.i%4===0||kind==='dial'&&(s.i+2*k)%7===0;
+ placedObject(id,kind,x-offset*sign,top,end+.079,yaw,{book,style:j,seed:v+i,brew:(j*6+s.i+i+k)%7});
  if(kind==='dial'||kind==='codex'){
   if(kind==='dial')catenary([x,top+.135,end],[x+width*.39*sign,1.493,end+.619],.307,.014,0x1c1515)
  }else{
@@ -41152,14 +41499,14 @@ function suiteFindings(b,k,s){
     frame(t*(1.072+wd*.5),collegeApron+(j?cut:0)+d/2,0,()=>residentLoot(b,k,s,j*2+(t>0?1:0),wd,d,t,false))
    }
   }
-  placedObject(id,'chest',.29,.883,s.d-.261,PI,{seed:s.variant,brew:(s.i+k+b.index)%9});
+  if(hauntKey(id)%3===0)placedObject(id,'chest',.29,.883,s.d-.261,PI,{seed:s.variant,brew:(s.i+k+b.index)%9});
  }else{
   const {foyer,x}=flatDivision(s.w,s.d,phase);
   for(let t of [-1,1]){
    const w=s.w*.5-x*t;
    frame(x+t*w*.5,(foyer+s.d)/2,0,()=>residentLoot(b,k,s,t>0?1:0,w,s.d-foyer,t,true))
   }
-  placedObject(id,'chest',-s.w*.5+.408,.067,foyer-.416,PI/2,{seed:s.variant,brew:(k+2*s.i)%9})
+  if(hauntKey(id)%4===0)placedObject(id,'chest',-s.w*.5+.408,.067,foyer-.416,PI/2,{seed:s.variant,brew:(k+2*s.i)%9})
  }
 }
 function equipmentSeal(b,k,s,t){
@@ -41181,7 +41528,15 @@ function benchFindings(b,k,s){
  const h=key%2?-1:1;
  const book=linenNotes.length+t*2+((s.i+k+floor(s.i/3))%2);
  const p=h*min(w*.5-.476,2.049);
- frame(p,.38,0,()=>{
+ const pattern=hauntKey(id),ash=ashVeil.visible;
+ const m=workMode(t,s,pattern,ash);
+ const owner=(ash?'ash.':'')+id;
+ const onBench=apparatusRun(owner,s,t,m,pattern,(b.y[k+1]-b.y[k])/unitSize-.32);
+ if(m&&!onBench)shelfMemory(owner,m,p,.38,pattern);
+ else if(m&&onBench){
+  if(pattern%2===0)haul(h*.921,.585,h*(w*.5-1.977),min(3.1,d*.451),.375,t>=8?driedLac:0x2d2723)
+ }
+ else frame(p,.38,0,()=>{
   box(0,1.027,0,.607,.044,.396,0x452f26,7);
   for(let j of [-1,1]){
    box(j*.239,.911,-.205,.031,.394,.028,0x664339,29);
@@ -41191,15 +41546,17 @@ function benchFindings(b,k,s){
   leak(.127,1.252,-.243,.477,1.353,0,0x5c1319)
  });
  const cross=-h*min(X,1.327);
- const sealed=placedObject(id,key%3===2?'cache':'urn',cross,Y,z,h*.143,{seed:key,brew:4+key%6});
- if(sealed)sealed.sleeper=s.i%5===0||s.reading!=null;
+ if(pattern%5===2||s.reading!=null)placedObject(id,key%3===2?'cache':'urn',cross,Y,z,h*.143,{seed:key,brew:4+key%6});
+ if(m&&pattern%3===0)placedObject(id,'codex',-p,.084,1.331,-.123,{book,seed:key,style:6+t});
+ workHistory(s,t,h,pattern,ash) ;
  // Desktop cases in offices, a loose coffer beside the rear wall elsewhere.
  const study=s.extra||s.use,extra=s.extra?s.d-s.cut:s.d,shift=s.extra?d:0;
  let a=[h*min(w/2-.612,1.423),Y,s.d-.441,PI];
  if(study==='meeting')a=[0,.887,shift+extra-.79-min(extra-2.28,4.53)*.5,0];
  if(study==='study')a=[-h*.519,.876,shift+extra-1.289,-.128*h];
  if(study==='lab'&&s.reading!=null)a=[h*1.291,Y,d-1.52,PI];
- placedObject(id,'chest',...a,{seed:key,brew:4+(t+s.i)%6,equip:equipmentSeal(b,k,s,t)});
+ const equip=equipmentSeal(b,k,s,t);
+ if(equip>=0||pattern%4===1||s.reading!=null)placedObject(id,'chest',...a,{seed:key,brew:4+(t+s.i)%6,equip});
 }
 function findOddity(p,door,a,best){
  let q,score=Infinity;
@@ -41213,6 +41570,10 @@ function findOddity(p,door,a,best){
   score=f;q=t
  }
  if(!q||a&&best<score+.299||door&&dist(p,door.pos)<score+(door.opening?-.177:.163))return;
+ if(q.plate!=null){
+  q.title=q.stage?'校准　镜底的星痕':'辨认　无银镜　·　攻击可击碎';return q
+ }
+ if(q.mode){q.title=mechanismTitle(q);return q}
  const seen=record().visits['linen.'+q.book];
  q.title=q.kind==='bell'?(q.stage?'再敲一次　值夜铃':'摇动　值夜铃'):
   q.kind==='mirror'?'辨认　借脸镜　·　攻击可击碎':q.kind==='negative'?'俯听　镜背的耳朵':q.kind==='bloom'?'拾取　'+draughtTable[q.brew][0]:q.kind==='codex'?(seen?'重读　':'阅读　')+scrapsLedger()[q.book][0]:
@@ -41226,6 +41587,8 @@ function itemSignal(q){
 }
 function touchOddity(q){
  if(!oddities.includes(q)||!q.g.visible||!nearWitness(q))return;
+ if(q.plate!=null)return oldPlate(q);
+ if(q.mode)return exposeMemory(q);
  const key='item.'+q.id,r=record();
  if(['bell','mirror','negative'].includes(q.kind))return exchangeEcho(q);
  if(q.kind==='codex'){linenPage(q.book,q.archive||q.owner+'　/　'+(q.style>=6?disciplines[q.style-6][0]:'床头的散页'));return}
@@ -41235,7 +41598,7 @@ function touchOddity(q){
    chime(65,.173,.468,0,'sine',41);rustle(.144,349,.417);
    const names=['相机快门响了四次。','插头上长出一截湿芽。','幕后一阵很轻的掌声。','点名的人突然屏住了呼吸。','楼下，锈链擦过水泥地。','隔壁的空房响了两声。'];
    toast((q.recital==null?names[q.style]:dialOfQi[q.recital])+'　·　再按 E 关掉调谐器');
-   if(q.sleeper)forewarn(q)
+
   }else{chime(174,.126,.241,0,'sine',47);toast('调谐器已经无声了。')}
  }else if(q.kind==='chest'||q.kind==='bloom'){
   if(q.stage===(q.kind==='chest'?1:2))return;
@@ -41277,11 +41640,13 @@ function smashOddity(q){
  q.stage=1;q.kind=glass?'negative':'bloom';const host=q.g.parent;
  q.g.removeFromParent();q.g=sceneProp(host,q.kind,...q.point.toArray(),q.angle);q.g.scale.setScalar(q.scale||1);
  record().visits['item.'+q.id]=1;
- if(glass)mirrorFalls(q);
- if(q.sleeper)forewarn(q);writeSave();
+ if(glass&&q.plate!=null)oldPlate(q);
+ else if(glass)mirrorFalls(q);
+ writeSave();
  return true
 }
-function strikeOddities(p,r,match){
+function strikeOddities(p,r,match,enemy=false){
+ if(!enemy)for(const q of oddities)if((q.code||q.mode==='seed')&&!q.stage&&q.g.visible&&abs(q.pos.y-p.y)<1.44&&dist(p,q.pos)<r+.229&&match(q.pos)&&!blockedPath(p,q.pos))exposeMemory(q,true);
  for(let q of oddities)if(q.broken&&!q.stage&&abs(q.pos.y-p.y)<1.91&&dist(p,q.pos)<r+.229&&match(q.pos)&&!blockedPath(p,q.pos))smashOddity(q)
 }
 function nickRelic(x,p){
@@ -41296,7 +41661,7 @@ function fieldRuin(o,e,p){
  if(!e.boss&&!e.elite)return;
  const size=o.range||o.w;
  strikeOddities(p,size+dist(o.a,o.b),v=>o.type==='line'?lineDist(v.x,v.z,o.a,o.b)<o.w+.14:
-  o.type==='arc'?dist(v,p)<size+.119&&v.clone().sub(p).setY(0).normalize().dot(o.dir)>cos(o.w+.107):dist(v,p)<o.w+.207)
+  o.type==='arc'?dist(v,p)<size+.119&&v.clone().sub(p).setY(0).normalize().dot(o.dir)>cos(o.w+.107):dist(v,p)<o.w+.207,true)
 }
 function settleOddities(dt){
  for(let i=splinterBodies.length-1;i>=0;i--){
@@ -41309,6 +41674,7 @@ function settleOddities(dt){
   o.scale.y=f.h*smooth((f.life-f.age)*3.41)
  }
  for(let q of oddities){
+  if(q.mode){mechanismStep(q,dt);continue}
   if(q.striker&&q.tap>0){q.tap=max(0,q.tap-dt);const t=1.84-q.tap;q.striker.rotation.z=q.tap?.656*sin(t*19)*exp(-2.88*t):0}
   if(q.lid)q.lid.rotation.x=approach(q.lid.rotation.x,q.stage?1.485:0,6.537,dt);
   if(q.hand){
@@ -41319,7 +41685,7 @@ function settleOddities(dt){
    }
   }
  }
- frightStep(dt)
+
 }
 
 
@@ -49321,188 +49687,158 @@ function tinyWitness(root,kind,hue){
 
 
 // ---- 16-spectacles.js ----
-// The first encounter with a damaged relic can bring the resident's
-// impossible reflection into the room. Mirrors and dials use the same
-// rule. No input or camera change, no hitbox, no disguised collectible.
-const portentMoulds=new Map();
-function returningPortrait(q){
- const i=q.style??0;
- return i<6?i:[4,5,4,3,1,5,2,3,1,1,2,0,5,3][i-6]??0
-}
-function makePortent(i){
- if(!i)return drownedFace();
- if(portentMoulds.has(i))return portentMoulds.get(i).clone();
- const g=new T.Group(),head=joint(g),lower=joint(g),halo=joint(g);
- const wax=0xb19778,coal=0x231516,clot=0x6c101a,dull=0x664431,iron=0x505653,brass=0x987044;
- const r=rng(17362+i*817);
- const pupil=(group,x,y,z,R,c,tilt=0)=>{
-  const f=joint(group,x,y,z);f.rotation.set(0,PI+tilt,0);
-  glassEye(f,R,c,brassB,.821,false)
- };
- const thread=(group,f,k,c)=>fillet(group,f,t=>k*(1-.881*t),c,HIDE,22,6);
- if(i===1){
-  // A fruit grown around the socket of a face. The lower jaw opens sideways.
-  const fruit=(u,t)=>{
-   const a=u*TAU,R=.224*pow(max(.001,sin(PI*t)),.42)*(.936+.12*sin(a*7+2.12*t));
-   return [R*sin(a),.297-.543*t,R*cos(a)-.12+.037*sin(7*a)]
-  };
-  loft(head,fruit,0x544331,51,53,24);
-  pupil(head,0,.048,.122,.151,0xdaab42);
-  for(let k=0;k<19;k++){
-   const a=k*TAU/19;
-   const tube=(t)=>[sin(a+.13*t)*(.235-.094*t),.018+cos(a+.13*t)*(.319-.191*t),-.133+.356*t+.053*sin(a*8)*sin(PI*t)];
-   fillet(head,tube,t=>.028*(1-.69*t),k%2?0x64513b:0x402b26,HIDE,27,8);
-   for(let j=0;j<3;j++)rivet(head,tube(.218+.291*j),.018+j*.004,k%2?0x907023:clot);
-   if(k%2===0){
-    for(let s of [-1,1])fillet(head,t=>{const [x,y,z]=tube(t);return [x+.013*s*cos(a),y-.013*s*sin(a),z+.023]},.0034,brass,PLATE,16,4);
-   }
-   const blade=(u,t)=>{
-    const l=.176+.262*t+.023*sin(t*16+k),a1=a+.219*t+(u-.5)*.329*sin(PI*t);
-    return [l*sin(a1),.049+l*cos(a1)-.26*t*t,-.118-.091*t+.056*sin(PI*u)*t]
-   };
-   loft(halo,blade,k%3?0x4b3320:0x6e4524,QUILT,5,16);
-   thread(halo,t=>blade(.5,t),.007,0x877137)
+// Shared moving brass parts, mounted in different housings.
+function memoryParts(kind,g,B,R,P){
+ const brass=0xad7941,aged=0x4a382b,steel=0x455052;
+ if(kind==='instrumentBud'){
+  for(let j=0;j<9;j++){
+   const a=j*2.399;
+   shape(g,.087*sin(a),.019*j,.06*cos(a),.066,.137,.069,j%3?0x953933:0xd4ac85,8,.39*cos(a),a,.67*sin(a),2);
+   P(.117*sin(a),.014*j,.084*cos(a),.006,.164,0x753526,8,.341*sin(a))
   }
-  for(let k=0;k<23;k++){
-   const a=k*2.37,len=.236+.247*r(),s=sin(a);
-   const tangle=t=>[.158*s+.071*sin(8.2*t+a)*t,-.082-len*t+.044*cos(a),.191-.166*t*t+.049*cos(t*4.37+a)];
-   thread(lower,tangle,.019,k%2?0x472221:clot);
-   for(let j=0;j<3;j++)shape(lower,...tangle(.6+.093*j),.013,.023,.016,k%2?0x8c6d48:0x522521,HIDE,0,0,s*1.29,2)
+  R(0,.066,0,.116,.024,0xca9b6b,PLATE,PI/2);
+ }else if(kind==='instrumentShard'){
+  for(let j=0;j<9;j++){
+   const a=j*2.4,h=.291+.247*cos(j);
+   part(g,cylinder(6,.035),.115*sin(a),h*.42,.098*cos(a),.041,h,.039,j%2?0x93b3c1:0x6095b3,44,.481*cos(a),a,.51*sin(a));
+   P(.086*sin(a),h*.34,.083*cos(a),.006,h*.714,0x98daff,'lit',.194)
   }
- }else if(i===2){
-  // Two plaster masks turn against the third. A velvet proscenium curls up behind.
-  for(let s of [-1,0,1]){
-   const group=s<0?lower:s>0?halo:head,h=joint(group,s*.228,.006-.044*abs(s),s?-.081:.062);
-   h.rotation.y=.97*s;h.rotation.z=-.28*s;h.scale.setScalar(s?.713:.859);
-   reliquaryMask((move,geo,x,y,z,w,H,d,c,m,rx=0,ry=0,rz=0)=>part(h,geo,x,y-(move?.019:0),z,w,H,d,s&&m===HIDE?0x792722:c,m,rx,ry,rz),true);
-   shape(h,0,.036,-.103,.219,.291,.197,coal,HAIR,0,0,0,4);
-   const fan=(u,t)=>{
-    const a=(u-.5)*3.68,r=.177+.246*t;
-    return [r*sin(a),.047+r*1.119*cos(a),-.131+.028*cos(127*u)*t]
-   };
-   loft(h,fan,s?0x50161c:0x57211c,QUILT,84,11,(u,v,k,j)=>v>.83&&(3*k+17*j)%13<3);
-   for(let j=0;j<=19;j++)fillet(h,t=>fan(j/19,t),.0053,j%2?brass:0x392520,PLATE,11,5);
-   for(let j=0;j<11;j++){
-    const x=(j-5)*.036,L=.279+.373*r(),z=-.028+.03*sin(j);
-    const f=(u,t)=>[x+(u-.5)*.059+.073*sin(8*t+2.51*j)*t,-.151-L*t,z+.052*sin(t*4+2*j)-.094*t*t+.019*sin(PI*u)];
-    loft(h,f,j%2?0x2a1a19:0x72171a,CAPE,5,17);
-    thread(h,t=>f(.5,t),.003,brass)
-   }
-  }
- }else if(i===3){
-  // A choir of icicles growing inside a cracked pendulum housing.
-  const blue=0x7d94b3;
-  for(let n=0;n<12;n++){
-   const a=TAU*n/12;
-   const vane=t=>[.224*sin(a+.28*t)*(.673+.381*t),.312-.571*t,.211*cos(a+.28*t)*(.712+.274*t)-.055];
-   fillet(head,vane,.011,iron,PLATE,19,6);
-   for(let s of [0,1])part(head,cylinder(5,.132),.187*sin(a),.24-.49*s,.167*cos(a)-.036,.026,.214+r()*.149,.039,blue,'gem',.376*cos(a),a,(s?1:-1)*.399*sin(a))
-  }
-  for(let m=0;m<3;m++)part(head,hoop(.044,32),0,.196-.192*m,-.029,.231,.207,.221,m?iron:brass,PLATE,PI*.5,0,0);
-  shape(head,0,.012,-.026,.161,.17,.122,0x14202e,PLATE,0,0,0,4);
-  pupil(head,.001,.003,.088,.092,0x7bddf9);
+ }else if(kind==='instrumentOrbit'){
+  for(let i=0;i<3;i++)R(0,0,0,.124+.041*i,.024,i===1?0xc3dcff:brass,i===1?'lit':PLATE,.38+i*.46);
+  for(let i=0;i<9;i++)shape(g,.199*sin(i*.698),.199*cos(i*.698),.019,.012,.019,.015,0x9ac9ef,'lit',0,0,i*.698,2)
+ }else if(kind==='instrumentKey'){
+  R(-.087,0,0,.032,.28,brass,PLATE,PI/2);
+  B(.011,0,0,.135,.012,.011,brass,PLATE);
+  for(let i=0;i<3;i++)B(.037+i*.019,0,.014,.01,.01,.025+.007*i,brass,PLATE)
+ }else if(kind==='instrumentCase'){
   for(let s of [-1,1]){
-   const g=s>0?halo:lower;
-   for(let n=0;n<12;n++){
-    const u=n/12,c=.296+.347*r(),angle=PI*.8*(u-.5);
-    const pole=t=>[s*(.127+.229*t*cos(angle)),.017-.337*t*t+.431*sin(angle)*t,.047+.081*sin(t*4.431+n)];
-    fillet(g,pole,.008,0x615044,PLATE,22,6);
-    let [x,y,z]=pole(1);
-    part(g,cylinder(6,.033),x,y-c*.314,z,.037,c,.031,n%3?blue:0xc2d5cb,'gem',0,PI*u,PI-.094*sin(n));
-    for(let m of [-1,1])thread(g,t=>[x+m*.037*(1-t),y+c*(.11-.681*t),z+.019*sin(8*t+.832*m)],.005,m>0?0x3a2926:0x652224)
-   }
+   B(0,.148+s*.116,0,.449,.033,.226,0x624333,7);
+   B(.197*s,.144,0,.041,.214,.204,aged,7);
+   B(.187*s,.162,.112,.022,.161,.013,brass,PLATE)
   }
- }else if(i===4){
-  // A spoked wheel whose teeth clack independently of the hub.
-  for(let j=0;j<5;j++){
-   const r=.216+.019*j;
-   part(halo,hoop(j===3?.081:.024,64),0,0,.023*j,r,r,r,j===3?coal:iron,PLATE);
+  B(0,.156,.028,.363,.167,.141,0x643628,7);
+  for(let i of [-1,1])B(.144*i,.16,.106,.017,.18,.013,0x32191b,HIDE)
+ }else if(kind==='instrumentLock'){
+  R(0,0,.009,.035,.21,brass);B(0,-.019,.015,.011,.034,.012,brass,PLATE)
+ }else if(kind==='instrumentPlay'){
+  P(0,0,.015,.043,.039,brass,PLATE,PI/2);
+  B(0,.017,.039,.009,.034,.007,0xe1d8aa,PLATE)
+ }else if(kind==='instrumentRadio'){
+  B(0,.147,0,.441,.237,.213,aged,7);
+  for(let i of [-1,1]){
+   R(i*.139,.15,.105,.072,.096,brass);
+   P(i*.139,.15,.108,.067,.009,0x1d1718,HIDE,PI/2);
+   for(let t=-3;t<=3;t++)B(i*.139,.15+t*.017,.117,.126-.005*t*t,.005,.011,steel,PLATE)
   }
-  for(let j=0;j<46;j++){
-   const a=TAU*j/46,u=(j%2)*2-1;
-   const p=t=>[sin(a+.62*t*u)*(.043+.238*t),cos(a+.62*t*u)*(.043+.238*t),.091-.073*t+.018*u];
-   fillet(halo,p,.0038,j%2?iron:brass,PLATE,14,4);
-   const out=t=>[sin(a+.187*t)*(.249+.117*t),cos(a+.187*t)*(.249+.117*t),.05+.242*t-.168*t*t];
-   fillet(j%2?head:lower,out,t=>.019*(1-.978*t),j%3?wax:clot,HIDE,18,6)
+  B(0,.087,.11,.101,.021,.023,0xc9b684,13)
+ }else if(kind==='instrumentVessel'){
+  for(let i of [0,1]){
+   P(0,.052+i*.196,0,.193,.053,aged,PLATE);
+   P(0,.077+i*.148,0,.206,.014,brass,PLATE)
   }
-  for(let j=0;j<8;j++){
-   const n=j*TAU/8,t=j%2?lower:head;
-   const flesh=(u,v)=>[.167*sin(n+u*.584)*sin(PI*v),.201*cos(n+u*.584)*sin(PI*v),.157*v];
-   loft(t,flesh,0x521819,51,7,12)
-  }
-  pupil(head,0,0,.179,.082,0xc24f2a);
-  for(let j=0;j<14;j++){
-   let x=.22*cos(j*2.39),len=.287+.313*r();
-   const l=t=>[x+.034*sin(j+12*t),-.113-t*len,-.063+.142*t*t];
-   for(let m=0;m<16;m++){
-    const p=l(m/16);
-    part(head,hoop(.137,8),...p,.011,.019,.012,j%2?iron:dull,PLATE,.24*sin(m),m%2?PI*.5:0,.17*sin(j+m))
-   }
-  }
+  P(0,.152,0,.145,.146,0x5a2824,8);
+  for(let i=0;i<14;i++)P(.17*sin(i*TAU/14),.15,.17*cos(i*TAU/14),.009,.19,steel,PLATE)
+ }else if(kind==='instrumentValve'){
+  R(0,0,.091,.073,.17,brass);B(0,0,.093,.018,.14,.021,0x702a22,PLATE)
+ }else if(kind==='instrumentBrake'){
+  B(0,.066,0,.431,.096,.224,steel,PLATE);
+  for(let i of [-1,1])P(i*.144,.169,0,.066,.201,aged,PLATE);
+  for(let i=0;i<5;i++)B(0,.129+i*.03,0,.46,.011,.176,brass,PLATE)
+ }else if(kind==='instrumentWheel'){
+  R(0,0,0,.097,.126,brass);R(0,0,0,.061,.069,aged);
+  for(let i=0;i<6;i++)B(0,0,0,.006,.185,.008,brass,PLATE,0,0,i*PI/6);
+  B(0,.051,.012,.016,.093,.018,0xeac987,PLATE);P(0,0,.014,.019,.031,steel,PLATE,PI/2)
+ }else if(kind==='instrumentTray'){
+  B(0,0,0,.302,.019,.144,aged,PLATE);
+  B(0,.018,.072,.315,.044,.014,brass,PLATE);
+  B(0,.015,0,.189,.006,.115,0xbda77b,43,0,.07)
+ }else if(kind==='instrumentNotch'||kind==='instrumentLight'){
+  P(0,0,0,.013,.026,kind==='instrumentLight'?0xffda82:brass,kind==='instrumentLight'?'lit':PLATE,PI/2)
  }else{
-  const ring=(x,y,z,s)=>part(head,hoop(.086,34),x,y,z,s,s,s,brass,PLATE);
-  const plank=(x,y,z,w,h,d,c)=>part(head,cube(),x,y,z,w,h,d,c,HIDE);
-  for(let sign of [-1,1]){
-   plank(.161*sign,-.014,0,.033,.583,.16,coal);
-   plank(.166*sign,-.014,.091,.013,.581,.031,brass);
-   for(let j=0;j<17;j++)rivet(head,[.16*sign,.248-j*.033,.11],.009,j%3?dull:brass)
+  B(0,.151,0,.401,.214,.172,steel,PLATE);
+  for(const i of [-1,1]){
+   B(0,.151+i*.114,0,.432,.019,.208,aged,PLATE);
+   B(i*.201,.138,.091,.013,.255,.015,brass,PLATE);
+   for(let j=0;j<6;j++)B(i*.141,.104+.018*j,.09,.041,.006,.012,0x191a17,PLATE)
   }
-  plank(0,0,0,.289,.54,.12,0x34221f);
-  for(let t of [.179,.204])ring(0,.072,.014,t);
-  for(let i=0;i<7;i++)ring(.004,.059,.062+.007*i,.127-.007*i);
-  pupil(head,.001,.058,.123,.061,0x8eac87);
-  for(let s of [-1,1]){
-   const m=s<0?lower:halo,p=joint(m,.197*s,-.08,.065);
-   p.rotation.set(.053,.406*s,.199*s);p.scale.set(2.103,2.316,2.11);
-   for(const [finger,a,k] of palmAnatomy(p,s,0x805843,HIDE,true,true,1))finger.userData.knuckle=k;
-   const q=joint(m,s*.089,-.184,.126);
-   q.rotation.set(2.93,.62*s,-.026*s);q.scale.setScalar(1.526);
-   for(const [finger,a,k] of palmAnatomy(q,s,0x8c6b54,HIDE,true,true,0))finger.userData.knuckle=k;
-   for(let h of [p,q]){
-    for(let a of [-.021,-.033,-.042])part(h,hoop(.124,23),0,a,.001,.033,.023,.033,a===-.033?coal:brass,PLATE,PI*.5,0,.041*s);
-    for(let k=0;k<8;k++){
-     const angle=TAU*k/8,bleed=k%3===1;
-     const x=.026*sin(angle),z=.019*cos(angle);
-     const tone=bleed?0x530e13:k%2?0x674131:0x29141b;
-     const vr=t=>[x*(1-.419*t)+.005*t*sin(11*t+angle),-.039-.112*t+.031*t*sin(k*23),z-.051*t*t+.005*sin(11*t+angle)];
-     thread(h,vr,.0075,tone);
-     thread(h,t=>[x+.005*sin(t*6+angle),-.03+.088*t,.018+.005*cos(angle)],.0011,bleed?0x6b1613:0x6e4432)
+  R(0,.161,.091,.112,.047,brass)
+ }
+}
+function witnessBench(id,m,x,y,z,a,seed,link=''){
+ const q=mountMemory(id,m,x,y,z,a,link);
+ const c=q.tint,iron=0x454447,copper=0x987047,skin=0x6a2524;
+ // Each fixture owns a random stream. Rearranging a prop cannot change a neighbouring room.
+ const before=random;random=rng(hauntKey(id+m));
+ frame(x,z,a,()=>{
+  if(m==='key'||m==='drawer'){
+   darkSlide(.063,.443,-.095,.328,.263,seed%5,.13);
+   if(m==='drawer')bindVolume(.13,.274,-.04,.053,.154,.113,0x53382a,.14);
+  }else if(['night','meal','timer','roll','record','press'].includes(m)){
+   if(m==='press'||m==='record'){
+    for(let s of [-1,1]){
+     inductionCoil(.095*s,.371,0,.092,copper,.013,7);
+     rod([s*.092,.369,-.045],[s*.092,.212,-.062],.015,iron)
     }
+    for(let j=0;j<3;j++)dogear(.27,.022+.004*j,.041,j*.14,.52,j===2,j)
+   }else if(m==='timer'){
+    frame(0,0,PI,()=>brokenClock(0,.546,0,.241,.076));
+    for(let s of [-1,1])rod([s*.177,.176,0],[s*.134,.482,-.018],.016,copper)
+   }else if(m==='roll'){
+    rod([0,.24,0],[.076,.516,.049],.014,iron);
+    for(let j=0;j<7;j++)cyl(.076,.512+j*.014,.049,.042+.008*sin(j*.6),.012,j%2?iron:copper,29,16)
+   }else{
+    cyl(0,.308,0,.117,.072,copper,29,24,.47);cyl(0,.362,0,.019,.053,iron,29,12);
+    if(m==='meal')for(let j=0;j<5;j++)cyl(-.361,.023+.029*j,.023,.114,.049,0xb4a588,2,28,1.32)
    }
-   for(let i=0;i<9;i++){
-    const l=.286+r()*.291;
-    thread(m,t=>[s*(.131-.057*t+.027*sin(t*8+i)),-.114-t*l,.04+.11*sin(i*3.717)*t+.046*sin(i*47)],.013,i%3?coal:clot)
+  }else if(['cradle','colony','seed','tide'].includes(m)){
+   const high=m==='tide'||m==='seed',h=high?.861:.593;
+   for(let s of [-1,1])rod([s*.183,.25,-.053],[s*.157,h+.12,-.05],.012,copper);
+   cyl(0,h+.118,0,.182,.032,iron,29,24);
+   if(!high){
+    for(let j=0;j<3;j++)cyl(0,.324+.165*j,0,.174,.018,copper,29,24);
+    for(let j=0;j<7;j++)rod([.16*sin(j),.298,.16*cos(j)],[.159*sin(j),.642,.159*cos(j)],.006,iron)
    }
+   for(let i=0;i<5;i++){
+    const a=i*2.399,t=.369+i*(h-.361)*.204;
+    if(i===0)graft(.072*sin(a),t,.066*cos(a),.111,.149,.116,i%2?skin:c,a,i%3,8,.44);
+    catenary([.072*sin(a),t,.066*cos(a)],[.149*cos(a),high?h+.139:.263,.017],.054,.008,skin,7)
+   }
+   if(high)for(let i=0;i<4;i++)rod([.167,.35+i*.126,0],[.309-i*.026,.393+i*.13,.038],.016,0xc2b599)
+  }else if(m==='crystal'||m==='pyre'||m==='still'){
+   sampleFlask(-.114,.274,0,.096,c,seed%4);
+   sampleFlask(.102,.276,0,.074,0x947867,3);
+   if(m==='still'){
+    for(let i=0;i<12;i++)cyl(.109,.483+i*.017,0,.071,.009,copper,29,18);
+    catenary([-.103,.418,0],[.117,.666,0],-.119,.012,iron)
+   }else rosette(.061,.39,.061,m==='pyre'?.496:.283,c,seed%3,6)
+  }else{
+   const star=m==='eclipse'||m==='delay';
+   if(star)orrery(0,.535,0,.233,c,5);
+   else{
+    inductionCoil(0,.453,0,.176,copper,.067,m==='clutch'?10:19);
+    if(m==='index')for(let i=0;i<5;i++)rod([0,.456,.018],[(i-2)*.078,.721,.049],.005,[0xc6a87f,0x939fc7,0xbce8d4,0x688296,0xb47242][i],40)
+   }
+   for(let s of [-1,1])rod([.166*s,.251,-.019],[.128*s,.501,-.03],.018,iron)
   }
- }
- mergeRigid(g);portentMoulds.set(i,g);return g.clone()
+ },y);
+ random=before;
+ return q
 }
-function movePortent(g,i,u,v,f){
- const a=g.children[0],b=g.children[1],c=g.children[2];
- if(i===0){b.rotation.x=.402*u+.021*sin(38*f);c.rotation.y=1.51*f;return}
- const shock=sin(PI*u),recall=sin(f*23.514)*.088;
- if(i===1){
-  const throb=.087*sin(f*22.34);a.scale.set(1+throb,1-throb*.648,1);
-  b.rotation.z=recall-.44*u+.81*v;c.rotation.z=.71*f;
-  c.rotation.y=.2*sin(f*16.23)
- }else if(i===2){
-  b.rotation.set(-.19*shock,1.143*(1-u)+recall,.24*v);
-  c.rotation.set(.24*shock,-1.075*(1-u)-recall,-.29*v);
-  a.position.z=.186*shock
- }else if(i===3){
-  a.rotation.y=sin(f*8)*.413;
-  b.rotation.z=.639*(1-u)+recall-.437*v;c.rotation.z=-b.rotation.z;
-  b.rotation.x=c.rotation.x=-.371*shock+.122*cos(f*21.6)
- }else if(i===4){
-  c.rotation.z=-6.73*f;b.rotation.z=4.191*f;
-  b.position.z=.092*sin(f*28);a.rotation.z=.051*sin(f*36)
- }else{
-  for(let s of [-1,1]){
-   const hand=s<0?b:c;
-   hand.rotation.set(.118*sin(f*9.31+s),-s*(.169*u-.071+recall),s*(.122-.384*shock));
-   hand.traverse(d=>{if(d.userData.knuckle!=null)d.rotation.x=-.137-.59*shock-.348*sin(f*22.3+d.userData.knuckle*.59)})
+function shelfMemory(id,m,x,z,seed,a=0){
+ frame(x,z,a,()=>{
+  const wood=0x503b33;
+  moulded(0,.891,0,.826,.052,.461,wood,7);
+  for(let side of [-1,1]){
+   rod([side*.312,.567,-.184],[side*.312,.872,.156],.016,oldBell,29);
+   box(side*.312,.744,-.191,.032,.37,.023,oldSlate,4)
   }
- }
+  witnessBench(id,m,0,.924,.005,0,seed);
+  catenary([.162,1.064,-.062],[.296,.296,-.142],.119,.012,0x281a19);
+  if(m==='seed'||m==='pyre'){
+   haul(.234,.178,-.33,.773,.361,driedLac,.054);
+   for(let i=0;i<6;i++)graft(.22+.089*sin(i),.153+i*.169,-.143,.137,.248,.097,i%2?0x462523:0x766253,.31*i,i%2)
+  }
+ })
 }
 
 
@@ -52826,85 +53162,195 @@ function houndFiligree(e,wolf){
 
 
 // ---- 16-watchers.js ----
-// A room can remember one unwelcome response. No screen lock or forced
-// camera movement. The witness exists in the room and recedes if obstructed.
-let witnessMould=null,omen=null,lastOmen=-900;
-function drownedFace(){
- if(witnessMould)return witnessMould.clone();
- const g=witnessMould=new T.Group(),shell=joint(g),jaw=joint(g,0,-.035,-.071),paper=joint(g);
- const coal=0x130f13,blood=0x570e10,raw=0x331117;
- const pin=(g,x,y,z,w,h,d,c,a=0,m=HIDE,rx=0)=>part(g,cylinder(8,.741),x,y,z,w,h,d,c,m,rx,0,a);
- const r=rng(398312),worn=(a,b)=>mix(a,b,r());
- reliquaryMask((moving,geo,x,y,z,w,h,d,c,m,rx=0,ry=0,rz=0)=>{
-  part(moving?jaw:shell,geo,x,y+(moving?.035:0),z+(moving?.071:0),w,h,d,c,m,rx,ry,rz)
- },true);
- shape(shell,0,.102,-.118,.236,.316,.239,coal,HAIR,.172,.01,.17,5);
- for(let i=0;i<68;i++){
-  const a=worn(.731,TAU-.731),l=worn(.387,.859),bend=worn(.003,.064),size=worn(.007,.047);
-  const mesh=carvedShape('hair-oath'+i,19,5,(t,u)=>{
-   let v=a+cos(i*4+t*6)*bend;
-   const rad=.106+.15*sin(t*3.1+.22)+.147*t;
-   const b=(u-.5)*(1.086-t)*size;
-   return [rad*sin(v)+b*cos(v),.341-t*l+.033*sin(17*t+i),rad*cos(v)-.074-.126*t-b*sin(v)+.002*sin(u*PI)]
-  });
-  part(shell,mesh,0,0,0,1,1,1,i%7?coal:raw,HAIR)
- }
- for(let j=0;j<29;j++){
-  let a=j*2.39,x=.276*sin(a),l=worn(.29,.879),z=.173*cos(a)-.249;
-  part(paper,cube(),x,-.289-l*.33,z,worn(.013,.051),l,.014,[raw,0x261416,0x4a3b2d,coal][j%4],QUILT,.34*cos(a),a,.312*sin(a));
-  pin(paper,x+.027,-.21-l*.61,z,.003,l+.35,.004,j%6?coal:blood,.17*sin(a))
- }
- mergeRigid(g);return g.clone()
+// Floor-local fixtures. Only the irreversible state goes into the character's visits.
+// Timed effects follow the actual creature or the emitting object, never the camera.
+const custodialActions={
+ magnet:['断开吸盘电源','散落的铆钉朝一个方向滚去。近处的守工人被余磁钉住。'],
+ clutch:['扳下棘轮制动','悬锤落到底。齿列之间传来拗断的声音。'],
+ crystal:['用掌心温热晶种','透亮的晶枝穿出了收集管。'],
+ still:['回流冷凝液','螺旋管里的最后一滴液体落了下来。'],
+ delay:['截住摆钟的回程','附近的脚步拖得很长。钟面却开始走快。'],
+ cradle:['切断维生泵','玻璃里的肺叶瘪了。你手背的伤口慢慢合拢。'],
+ colony:['拉开孢子隔膜','菌盖展开。经过这里的东西会被菌丝拖住。'],
+ record:['倒带听证记录','椅子依次挪响。表决开始以前，有人从里面锁上了门。'],
+ night:['接通床头呼叫器','隔壁的床头也亮了。值夜的人会循着铃声回来。'],
+ timer:['拨动终点计时器','秒针飞跑。沿跑道来回的脚步都偏向了发令处。'],
+ meal:['拉响取餐牌','空碗贴着槽沿挪动。还记得餐铃的人会在这里等候。'],
+ sluice:['放开泄压阀','混着铁屑的冷雾贴地流出。穿过冷雾的敌人会变慢。'],
+ press:['转动缩微胶卷','灯下叠出两张借阅证。照片不同，指纹和注销日期完全一样。'],
+ roll:['接通空座的话筒','说话声落在讲台边。留在教室的听众会转向那里。'],
+ seed:['剥开烬壳','里面没有种子。细小的脊骨在你手上搭成一座桥。'],
+ pyre:['折下供奉的熔枝','一截烧熔的电极脱落。断口还在滴血。'],
+ eclipse:['转动遮星片','三片星盘合拢。背面的孔眼映出云谷的塔。'],
+ tide:['松开悬卵的系索','卵壳升起来了。地上的影子却一直在下沉。'],
+ key:['抽出夹在相框里的钥匙','钥匙齿上缠着一圈发丝。抽屉在床的另一头。'],
+ drawer:['试开同室的抽屉','一卷洗过的底片。合影里四个人都在，掌镜的人是谁？'],
+ index:['对准裂开的谱线','两道暗线重合，托盘退出了暗匣。']
+};
+const fixtureLures=['night','timer','meal','roll','record'];
+const fixtureTints={magnet:0x99dfdf,crystal:0x80d6ff,clutch:0xff9b52,still:0xdde387,delay:0x94aeff,cradle:0xdf8669,colony:0xacc87f,eclipse:0xb7adff,tide:0xcdc8ae,seed:0xe8c38a,pyre:0xff7940,sluice:0x7ab9b3};
+function hauntKey(id){
+ let h=73;for(const ch of id)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
+ return h
 }
-function forewarn(q){
- const tag='echo.'+q.owner;
- if(!nearWitness(q)||omen||record().visits[tag]||clockTime-lastOmen<27||phase!=='play'||ride||level||inSanctum()||localWar.some(e=>e.active))return;
- record().visits[tag]=1;
- const type=returningPortrait(q),g=makePortent(type);effects.add(g);g.visible=false;
- const p=q.point.clone(),t=player.pos.clone();p.y=q.pos.y+.154;t.y+=1.36*bodyStep;
- const duration=save.subtle?1.86:1.151;
- omen={owner:q.owner,g,p,t,type,home:q.pos.clone(),duration,age:0,beat:false};
- lastOmen=clockTime;
- for(let i=0;i<3;i++)disquiet([109,143,197,421,79,124][type]+.77*i,43,.211,.124,i*.121,-.59+i*.28)
-}
-function frightStep(dt,clear=false){
- if(clear)while(splinterBodies.length)splinterBodies.pop().o.removeFromParent();
- if(!omen)return;
- const q=omen,g=q.g;
- if(clear||(q.age+=dt)>q.duration||dist(q.p,player.pos)>3.54||abs(player.pos.y-q.home.y)>.86||shutEye(player.pos,q.home)||level||localWar.some(e=>e.active)){
-  g.removeFromParent();omen=null;return
+function mountMemory(id,mode,x,y,z,a=0,link=''){
+ const key='relic.'+id+'.'+mode,stage=record().visits[key]?1:0;
+ const housing=mode==='drawer'||mode==='key'?'Case':fixtureLures.includes(mode)||mode==='press'?'Radio':
+  ['seed','tide','colony','cradle','pyre'].includes(mode)?'Vessel':mode==='magnet'||mode==='clutch'||mode==='sluice'?'Brake':'';
+ const q=placedObject(key,'instrument'+housing,x,y,z,a,{owner:id,mode,key,stage,link,life:0,cycle:0});
+ const spec=fixtureTints[mode]||0xffc47a;
+ q.drum=sceneProp(q.g,'instrument'+(housing==='Case'?'Lock':housing==='Radio'?'Play':housing==='Vessel'?'Valve':'Wheel'),0,.177,.104);
+ q.drum.rotation.z=stage?2.27:0;
+ q.tray=sceneProp(q.g,'instrumentTray',0,.013,stage?.123:0);
+ q.light=sceneProp(q.g,'instrumentLight',0,.17,.121);
+ q.light.visible=!!stage&&housing!=='Case';
+ if(mode==='key'){
+  q.brass=sceneProp(q.g,'instrumentKey',0,.288,.036);
+  q.brass.visible=!stage
  }
- const f=q.age/q.duration;
- if(f<.165)return;
- const u=smooth((f-.184)/(save.subtle?.417:.139)),v=smooth((f-.511)/.482);
- g.visible=true;
- const lean=(save.subtle?.091:.47)*u;
- g.position.lerpVectors(q.p,q.t,lean);
- g.position.y=mix(q.p.y-.21,q.t.y+.126,u)-v*v*1.492;
- if(!q.beat&&u>.67){
-  q.beat=true;
-  if(!save.subtle){
-   disquiet(513,43,.714,.213,0,.43);rustle(.235,451,.21);
-   disquiet(678,275,.769,.104,.076,-.31);
-   splashLens(g.position,0x812127,.291,.312,-.159)
+ if(mode==='eclipse'||mode==='index'){
+  q.code=1+hauntKey(id)%3;
+  q.cycle=stage?q.code:0;
+  for(let i=0;i<q.code;i++)sceneProp(q.g,'instrumentNotch',-.177,.111+i*.041,.111);
+  q.drum.rotation.z=q.cycle*TAU/4
+ }
+ if(['tide','colony','cradle','seed','crystal','eclipse'].includes(mode)){
+  q.specimen=sceneProp(q.g,'instrument'+(mode==='crystal'?'Shard':mode==='eclipse'?'Orbit':'Bud'),0,.411,0);
+  q.growth=stage;
+  moveSpecimen(q,0)
+ }
+ q.tint=spec;
+ return q
+}
+function mechanismTitle(q){
+ if(q.life>0)return '运转中　·　'+Math.ceil(q.life)+' 秒';
+ if(!q.stage&&q.mode==='seed')return '取走烬壳疗伤　·　或击破它使附近追兵硬直';
+ if(q.stage&&fixtureLures.includes(q.mode))return '再次'+custodialActions[q.mode][0];
+ if(q.stage)return '查看　'+({drawer:'夹层底片',eclipse:'星盘背面',index:'谱线暗匣',key:'褪色合照'}[q.mode]||'停转的装置');
+ if(q.code)return '转盘刻线 '+q.cycle+'　·　E 转一格，攻击卡榫　·　数左侧铜钉';
+ return custodialActions[q.mode][0]
+}
+function exposeMemory(q,strike=false){
+ const m=q.mode,r=record(),p=q.point;
+ const sever=m==='seed'&&strike;
+ if(q.life>0)return;
+ if(q.stage){
+  if(r.visits[q.key]===2){toast('断骨围着旧床脚。烬壳再也没有长回来。');return}
+  if(fixtureLures.includes(m)){
+   q.life=10;chime(m==='meal'?334:213,.123,.62);toast(custodialActions[m][1]);return
   }
-  const tint=[0x9e3823,0xbeb533,0xc44633,0x889bcf,0xcd7523,0xa7bd8c][q.type];
-  sparkLight(g.position,tint,1.61,.221,.351);
-  if(q.type===2)for(let j=0;j<3;j++)rustle(.129,.107*j+382,.096);
-  if(q.type===3)chime(859,.093,.63,0,'sine',472);
-  if(q.type===4)disquiet(273,52,.481,.103,.038,-.23);
-  if(q.type===5)for(let j=0;j<2;j++)chime(243+j*81,.094,.261,.171*j,'triangle',165);
-  splinters(g.position,0x702018,15,.67)
+  toast(fixtureStory(q));return
  }
- const len=cam.position.distanceTo(g.position);
- g.rotation.order='YXZ';
- g.rotation.y=atan2(cam.position.x-g.position.x,cam.position.z-g.position.z);
- g.rotation.x=clamp(Math.asin(clamp((g.position.y-cam.position.y)/max(.01,len),-.99,.99)),-.66,.588);
- g.rotation.z=-.61+.843*u-.848*v;
- movePortent(g,q.type,u,v,f);
- // A short wall-abbreviated camera must still see the silhouette.
- g.scale.setScalar((.39+.889*u)*(1-.991*v)*min(1,max(0,len-.104)/.778));
- g.visible=len>.166
+ if(m==='drawer'&&!r.visits['relic.'+q.link+'.key']){toast('抽屉锁着。锁面贴着半张合照，另一半留在同套寝室。');return}
+ if(q.code){
+  if(!strike){q.cycle=(q.cycle+1)%4;chime(184+q.cycle*69,.12,.38);return}
+  if(q.cycle!==q.code){q.cycle=0;rustle(.13,231,.33);toast('卡榫滑脱。铜钉还剩几枚，就转几格。');return}
+ }
+ const lure=fixtureLures.includes(m),field=['colony','sluice','delay','tide'].includes(m);
+ const heal=m==='cradle'||m==='seed'&&!sever;
+ if(heal&&player.hp>=vitals.hp){toast('生命充盈　·　留下这一次供养');return}
+ if(heal)player.hp=min(vitals.hp,player.hp+Math.ceil(vitals.hp*(m==='seed'?.18:.32)));
+ const material=['crystal','still','pyre','index','eclipse','drawer'].includes(m);
+ if(material&&r.dust>=999){toast('星砂已满，暗匣仍然封着。');return}
+ if(material)r.dust++;
+ q.stage=1;r.visits[q.key]=sever?2:1;q.light.visible=!['drawer','key'].includes(m);
+ if(q.brass)q.brass.visible=false;
+ q.life=lure?10:field?15:0;
+ if(m==='magnet'||m==='clutch'||m==='pyre'||sever){
+  for(const e of localWar)if(inWorkshop(e,q,7.5)){
+   if(m==='magnet')e.bound=max(e.bound||0,3.4);
+   else{e.poise=0;e.stun=max(e.stun||0,m==='pyre'?2.8:1.9)}
+  }
+ }
+ if(lure)for(let i=0;i<3;i++)chime([391,293,196][i]*(m==='night'?1.5:1),.123,.69,i*.371);
+ else chime(m==='clutch'?87:321,.135,.73,0,'sine',m==='tide'?643:92);
+ sparkLight(p,q.tint,1.81,.48,.41);
+ if(m==='clutch'||material)splinters(p,q.tint,14,.58);
+ const message=sever?'烬壳碎裂。断骨刺穿周围的脚掌，再也不能用它疗伤。':fixtureStory(q);
+ toast(message+(material?'　星砂 +1':''));writeSave()
+}
+function fixtureStory(q){
+ const m=q.mode,v=record().visits,id=q.owner;
+ if(m==='drawer'){
+  const accounts=[
+   '合照里有个人被刮去了。底片上，他一直背对着门。',
+   '半卷未冲洗的胶片。只有最后一格曝了光，床下藏着一双白鞋。',
+   '纸袋里装着同一张合照。每洗一张，楼下的树便长高一截。',
+   '两个人轮流替对方记下梦话。最后一页只有一行字迹。'
+  ];
+  return id.startsWith('H')?accounts[hauntKey(id)%3]:accounts[3]
+ }
+ if(m==='press'&&!id.startsWith('lending.'))return '翻拍件上，投反对票的人全被列作了缺席。';
+ if(m==='eclipse'){
+  v['observed.origin']=1;
+  return ['旧云栖的天空里有一道白痕。细看，是太空梭落在三百年前的影子。','照片上还没有长明树。树根的位置，早已有一圈人围坐。','云谷的楼顶正从星盘深处浮上来。那时云谷尚未动工。'][hauntKey(id)%3]
+ }
+ if(m==='pyre'&&v['silver.8'])return '熔枝的焦痕恰好对上那张旧图。行政楼的影子还在，楼却已不在原处。';
+ if(m==='pyre'&&v['observed.origin'])return '熔断处又露出云栖星盘上的白痕。这一次，痕迹在玻璃内侧。';
+ if(m==='seed'&&id.startsWith('ash.')&&v['relic.'+id.slice(4,-2)+'.drawer'])return '旧底片粘在烬壳里。相纸空了，掌心留着一道温热的指印。';
+ if(m==='tide'&&id.startsWith('ash.'))return '晚祷从中空的电缆里传来。卵壳升起，追兵的步伐也变得迟缓。';
+ return custodialActions[m][1]
+}
+function inWorkshop(e,q,r){
+ const p=e.g.position;
+ return !e.boss&&!e.elite&&!e.outside&&e.hp>0&&e.g.visible&&abs(p.y-q.pos.y)<1.19&&dist(p,q.pos)<r&&!blockedPath(p,q.pos)
+}
+function moveSpecimen(q,dt){
+ const o=q.specimen,m=q.mode;
+ q.growth=approach(q.growth,q.stage,2.34,dt);
+ const t=q.growth,wave=sin(clockTime*2.1+q.point.x);
+ if(m==='crystal'){o.scale.setScalar(.041+t);o.position.y=.417;return}
+ if(m==='eclipse'){
+  o.position.y=.532+.243*t;
+  o.rotation.z=.41*clockTime*(1-t)+t*PI*.5;
+  o.rotation.x=1.12*(1-t);return
+ }
+ if(m==='tide'){
+  o.position.y=.362+.358*t+.034*wave;
+  o.rotation.y=clockTime*.225+t*PI;return
+ }
+ const r=m==='colony'?.24+.92*t:.84-.673*t;
+ o.scale.set(r,r*(1+.104*wave*(1-t)),r);
+ o.position.y=.419+.092*r
+}
+function mechanismStep(q,dt){
+ if(q.specimen)moveSpecimen(q,dt);
+ const a=q.code?q.cycle*TAU/4:q.stage?2.27:0;
+ q.drum.rotation.z=approach(q.drum.rotation.z,a,7,dt);
+ q.tray.position.z=approach(q.tray.position.z,q.stage?.123:0,5,dt);
+ if(!q.life)return;
+ q.life=max(0,q.life-dt);
+ q.light.visible=!q.life||sin(clockTime*5)>-.5;
+ q.pulse=(q.pulse||0)-dt;if(q.pulse>0)return;q.pulse=.49;
+ if(fixtureLures.includes(q.mode)){if(q.life%2<.5)chime(q.mode==='meal'?334:213,.059,.395);return}
+ const r=q.mode==='delay'?6.7:4.43;
+ for(const e of localWar)if(inWorkshop(e,q,r))e.chill=max(e.chill||0,.83);
+ const p=q.point.clone();p.y=q.pos.y+.21;
+ splinters(p,q.tint,6,.72);sparkLight(p,q.tint,r,.19,.31)
+}
+// Unengaged indoor workers face their former task. A powered bell can
+// distract a patrol, but never cancels a blow or overrides a wounded enemy.
+function roomDuty(e,d){
+ if(e.outside||e.boss||e.elite||e.ambush||e.active||e.aggravated>0||e.hp<e.life||d<2.42||d>21)return null;
+ let best=null,range=5;
+ for(const q of oddities){
+  if(!q.mode||q.mode==='key'||q.mode==='drawer'||q.stage&&!q.life||q.life&&!fixtureLures.includes(q.mode))continue;
+  if(!q.life&&e.seed%3===0)continue;
+  if(abs(e.home.y-q.pos.y)>1.1)continue;
+  const gap=dist(e.home,q.pos);
+  if(gap>=(q.life?10:range)||blockedPath(e.g.position,q.pos))continue;
+  if(q.life)return q;
+  best=q;range=gap
+ }
+ return best
+}
+function attendStation(e,q,dt){
+ const p=e.g.position,v=q.pos.clone().sub(p);v.y=0;
+ e.g.rotation.y=approachAngle(e.g.rotation.y,atan2(-v.x,-v.z),4.1,dt);
+ if(v.lengthSq()<1.38||!dt||inSanctum(p))return 0;
+ const stride=walkFoe(e,v.clampLength(0,dt*(q.life?1.19:.42)*bodyStep));
+ e.stride+=stride*planScale*3.6;
+ return clamp(stride*planScale/(dt*2.57))
 }
 
 
