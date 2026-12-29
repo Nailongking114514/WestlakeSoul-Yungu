@@ -5466,6 +5466,7 @@ const guild=[
  [0x25313a,0x465666,0x859fad,0x34384b,0x7dccf0,0x545760]
 ];
 function sealIndex(b){
+ if(wingCraft[b.id]!=null)return wingCraft[b.id];
  if(b.qi)return [0,5,9,6,7,0,4,8,5,6,4][b.qi];
  if(b.kind==='college')return b.index;
  if(b.kind==='flat')return b.id[0]==='C'?[4,8,6][b.index%3]:[5,9,8][b.index%3];
@@ -6237,7 +6238,7 @@ function libraryCourt(b){
   const a=mix(-A,A,(i+.5)/36),w=2*r*Math.tan(A/36);
   frame(x-r*cos(a),z+r*sin(a),a+PI/2,()=>{
    box(0,h/2,0,w+.012,h,.183,0x414149,25);
-   block(0,0,w,.19,0,h+1,'rail');
+   block(0,0,w,.19,0,h+1,'glass');
    box(0,h-.31,0,w+.035,.62,.5,0x887967);
    box(0,h+.54,0,w,.96,.066,0x494747,'glass');
    if(i%2===0)box(-w*.5,h*.5+.51,0,.086,h+1.03,.32,brassA,29);
@@ -9713,7 +9714,7 @@ function readingDesk(x,z,w,fancy,push,phase){
   booksOnTop(x+w*.19,.845,z+.146,max(3,round(w*2.596)));
   if(fancy||phase!=null)scholasticLamp(x-.337*w,z+.156,fancy||key%7===1)
  }
- const chairZ=z-(push?.436:.697);
+ const chairZ=z-(push?(roomBatch?.b.id==='E12'?.68:.436):.697);
  contact(x,chairZ,.467,.484,.731);
  collegeSeat(x+.031,chairZ,.163*sin(key*3.843)-.057,key,high)
  });
@@ -11481,9 +11482,9 @@ function sealedStacks(x,z,a,width,height,rows=6,volumes=16,empty=0){
  })
  });
 }
-function chairOfOak(x,z,a=0,cloth=blueCloth,solid=true){
+function chairOfOak(x,z,a=0,cloth=blueCloth,solid=true,occupant=null){
  return buildFitting('chairOfOak',()=>{
- if(unitSize!==bodyStep)return frame(x,z,0,()=>inHandscale(()=>chairOfOak(0,0,a,cloth,solid)));
+ if(unitSize!==bodyStep)return frame(x,z,0,()=>inHandscale(()=>chairOfOak(0,0,a,cloth,solid,occupant)));
  frame(x,z,a,()=>{
   if(!solid)looseFixture(0,0,.552,.613,1.18);else fixtureBlock(0,0,.552,.613,.051,1.18);
   contact(0,0,.512,.521);
@@ -11494,7 +11495,8 @@ function chairOfOak(x,z,a=0,cloth=blueCloth,solid=true){
   }
   box(0,.486,0,.55,.069,.577,0x503322,'wood');oval(0,.546,.006,.293,.074,.276,cloth,13,0,0,0,2);
   box(0,.94,.255,.493,.527,.086,cloth,43,0,.141);
-  vaultRib(0,1.16,.294,.537,.178,.081,oldBell)
+  vaultRib(0,1.16,.294,.537,.178,.081,oldBell);
+  if(occupant!=null)sittingCoat(0,0,0,occupant)
  })
  });
 }
@@ -14861,6 +14863,467 @@ function instrumentBanks(S,H,t){
 }
 
 
+// ---- 08-annex.js ----
+// Annex spaces are built in the coordinates of the actual bay. The centre aisle,
+// rear passage and door swing stay clear. Kinetic sections are instanced as a
+// group on their floor so unloading a floor releases the moving scenery too.
+function wingRoom(b,k,i,w,d,H,jamb,door,tail=false){
+ const id=b.id,[,names,route]=wingPlans[id],c=cityWorks[id][5];
+ const z=d-.46,h=H-.29,L=w/2-.28,mid=d*.51,step=id==='G4'?clamp(L-1.59,.58,1.17):min(1.42,L*.55),end=d-min(1.57,d*.32);
+ const q={first:route.findIndex(s=>s[0]===i),i,w,d,mid,step,end,jamb,door,x:originX,z:originZ,ca:cos(angle),sa:sin(angle),age:0,flux:0,h};
+ (roomBatch.bays??=[]).push(q);
+ const ink=0x201c22,bronze=0x97704b,bone=0xd2be9a,blood=0x691f24,slate=0x354049;
+ const signs=[-1,1],r=min(L*.75,h*.37,1.72),t=i%2?1:-1;
+ const light=i%2?c:0x92c6bf;
+ const actions=route.filter(a=>a[0]===i).map(a=>a[1]);
+ const moving=joint(target),drift=fn=>inLayer(moving,fn);
+ // Rotate about a point in the room's cross-section, including off-axis buildings.
+ function pendulum(x,y,v,a){
+  const pivot=xyzLocal(x,y,v);
+  moving.quaternion.setFromAxisAngle(V(q.sa,0,q.ca),a);
+  moving.position.copy(pivot).sub(pivot.clone().applyQuaternion(moving.quaternion))
+ }
+ const xyzLocal=(x,y,v)=>V(q.x+q.ca*x+q.sa*v,b.y[k]+y,q.z-q.sa*x+q.ca*v);
+ q.motion=(f,time)=>moving.position.y=f*.41+.045*sin(time+i);
+ q.beam=fallLight([t*step,h-.08,mid+.58],[0,.05,mid],.13,min(2.1,L),light,.16);
+ roomLamp(-step*.52,mid,h,light,1);
+ if(!door)floorLabel(0,2.28,.18,min(2.1,w*.59),.35,names[i],PI);
+ // Wear patterns, inlaid tracks and paired floor stops describe the footwork.
+ const material=['SE-W','C16','SE-A','G4'].includes(id)?7:29;
+ for(const s of signs){
+  const x=s*L;
+  box(x,.29,d/2,.114,.49,d-.34,ink,material);
+  for(let j=0;j<floor(d/1.5);j++){
+   const v=.81+j*1.5;
+   box(x,.56,v,.14,.044,1.45,bronze,29);
+   if(j%2===0)rod([x,.57,v],[x,h,v+s*.24],.044,slate,29,.67)
+  }
+  if(actions.includes(s>0?'left':'right')){
+   for(let j=-3;j<=3;j++)box(s*step,.063,mid+j*.18,1.02,.027,.164,j===0?light:bronze,j===0?9:material);
+  }
+  if(actions.includes('watch')||actions.includes('back')||actions.includes('far'))
+   line([s*L*.65,.07,.56],[s*.31,.07,end],.039,.021,bronze,29)
+ }
+ if(actions.includes('still')||actions.includes('guard')){
+  for(let j=0;j<4;j++)box(0,.061,mid+(j-1.5)*.35,step*1.26,.029,.326,j===0||j===3?bronze:slate,29)
+ }
+ for(const m of ['near','rush','cross'])if(actions.includes(m)){
+  const v=m==='near'?.98:mid;
+  for(let j=-2;j<=2;j++)box(0,.068,v+j*.12,L*1.74,.017,j?.035:.075,j?bronze:light,j?29:9)
+ }
+ // In deeper galleries the previous room physically retracts a screen.
+ // No partition is placed across a two-ended service passage.
+ if(d>5.6&&!tail&&q.first>0&&actions.some(m=>m==='watch'||m==='far'||m==='back')){
+  const v=mid-.24;
+  q.shutter=joint(target);
+  inLayer(q.shutter,()=>{
+   const pitch=id==='H5W'?.28:.166;
+   for(let x=-L;x<=L;x+=pitch){
+    const drop=h-.12-.09*sin(x*7);
+    box(x,h-drop/2,v,pitch*.73,drop,.063,id==='C16'?blood:ink,material);
+    box(x,h-drop,v,pitch*.75,.086,.083,bronze,29)
+   }
+  });
+  q.stop=block(0,v,w,.136,0,h);if(wingStage(id)>=q.first){q.flux=1;q.stop.closed=false;q.shutter.scale.y=.16/q.h;q.shutter.position.y=(b.y[k]+q.h)*(1-q.shutter.scale.y)}
+ }
+ const rear=tail?L-.54:0;
+ const depth=(j,n)=>.66+(d-1.32)*(j+.5)/n;
+ const onWall=(s,fn)=>frame(s*(L-.09),d/2,s*PI/2,fn);
+ switch(id){
+ case 'H5N':{
+  for(const s of signs){
+   const x=s*(L-.88);
+   wall(x,.813,mid,1.31,.134,d-.92,0x532e22,7);
+   for(let j=0;j<6;j++){
+    const v=depth(j,6);
+    if((j+i)%3===0)for(let a of signs)box(x+.49*a,.406,v,.1,.81,.135,ink,7);
+    if(j===i&&s===t)continue;
+    cyl(x,.94,v,.248,.15,bone,0,24,j===2?.62:1.55);
+    if(j!==2)cyl(x,1.019,v,.215,.008,blood,0,24);
+    for(let a of signs)box(x+s*.36,.895,v+a*.044,.024,.027,.43,bronze,7,.15)
+   }
+   rent(x,h-.08,mid,1.11,1.45,blood,i,PI/2);
+   drift(()=>{for(let j=0;j<5;j++)catenary([x,h-.33,depth(j,5)],[s*.37,h-.22,depth(j,5)],.5,.021,bronze)})
+  }
+  remains(L-.97,.52,.51);break
+ }
+ case 'H5W':{
+  for(const s of signs)onWall(s,()=>{
+   const n=Math.ceil(d/1.53),pitch=(d-.45)/n;
+   for(let j=0;j<n;j++){
+    const x=(j-(n-1)/2)*pitch;
+    box(x,1.78,0,pitch-.036,2.13,.07,ink,29);
+    for(let y of [.86,2.7])for(let a=-2;a<=2;a++)box(x+pitch*.172*a,y,-.045,.084,.12,.027,bone);
+    drift(()=>{
+     box(x,1.74,-.048,pitch*.81,1.42,.028,j%3?slate:0x7d4b33,25);
+     for(let a=-1;a<=1;a++){
+      oval(x+a*.26,1.86+.13*sin(j+a),-.11,.13,.18,.047,ink);
+      oval(x+a*.26,1.38,-.092,.174,.33,.039,ink)
+     }
+    })
+   }
+  });
+  if(i===0)for(let a of signs)for(let j=0;j<4;j++){
+   if(a<0&&j===3)continue;
+   box(a*step+(j%2-.5)*.34,.084,mid+(floor(j/2)-.5)*.46,.319,.023,.44,0xb3996c,29)
+  }
+  if(i===2)for(let j=0;j<4;j++)if(j!==3)box(.34*(j%2-.5),1.82+.38*floor(j/2),z-.19,.32,.351,.066,light,9);
+  for(let j=0;j<3;j++)fallLight([0,h-.53,.4],[(j-1)*step,.84,z],.06,1.02,light,.1);
+  q.motion=(f,time)=>moving.position.y=.038*sin(time*4)+.28*f;break
+ }
+ case 'C16':{
+  for(const s of signs){
+   for(let a=0;a<16;a++){
+    const x=s*(L-.083*a);
+    drift(()=>{cyl(x,h*.521,z-.13*sin(a*1.63),.15,h*.93,a%3?blood:0x43141c,7,18,.95);
+     ring(x,.23,z-.13*sin(a*1.63),.148,.087,bronze)})
+   }
+   for(let j=0;j<4;j++)rent(s*(L-.17),h,depth(j,4),d*.21,h*(.54+.12*cos(j)),blood,j,s*PI/2);
+   catenary([s*L,h,.41],[0,h,z],.73,.032,bronze)
+  }
+  q.motion=f=>{moving.scale.y=.65+.35*f;moving.position.y=(b.y[k]+h)*(1-moving.scale.y)};break
+ }
+ case 'C20':{
+  for(const s of signs){
+   const x=step*s;
+   for(let a of signs)rod([x+a*.49,h-.51,mid],[x+a*.59,h,mid],.041,bronze);
+   drift(()=>{
+    box(x,h-.84,mid,1.21,.091,1.48,bronze,29);
+    for(let a of signs)for(let e of signs)rod([x+a*.55,h-.82,mid+e*.63],[x,h-.16,mid],.024,bone);
+    box(x,h-.5,mid,.78,.59,.72,0x764a32,7,.18)
+   });
+   for(let j=0;j<4;j++)packedCase(s*(L-.32),depth(j,4),.06*j)
+  }
+  drift(()=>box(0,h-.27,mid,step*2+.45,.133,.223,bronze,29));
+  q.motion=(f,time,u)=>pendulum(0,h-.27,mid,.147*u+.041*sin(time)*(1-f));break
+ }
+ case 'F16':{
+  const x=0,y=tail?min(h-r-.14,2.6+r):min(h*.53,2.43);
+  for(let a of [1,.87,.56])ring(x,y,z,r*a,.041,a===.87?light:bronze,29,0,0,0,64);
+  for(let j=0;j<60;j++){
+   const a=j*PI/30;
+   box(x+sin(a)*r*.926,y+cos(a)*r*.926,z-.063,j%5?.026:.073,j%5?.104:.23,.07,j%5?bronze:light,j%5?29:9,0,0,-a)
+  }
+  drift(()=>{box(x,y+r*.37,z-.14,.092,r*1.11,.051,bone,29);oval(x,y,z-.166,.13,.13,.07,light,9)});
+  for(let s of signs)for(let j=0;j<9;j++){
+   const v=depth(j,9);rod([s*(L-.14),h,v],[s*(L-.14),.54+.3*sin(j),v],.093,bronze,29,1,12)
+  }
+  q.motion=(f,time)=>pendulum(x,y,z,i?(q.hour??0):.033*sin(time*2));break
+ }
+ case 'F18':{
+  for(const s of signs)for(let a=0;a<3;a++){
+   const y=.6+a*.53;
+   rod([s*L,y,.43],[s*L,y,z],.124,0x634539,29,1,12);
+   for(let j=0;j<4;j++)rod([s*L,y,depth(j,4)],[s*L,y,depth(j,4)+.084],.162,bronze,29,1,16)
+  }
+  for(let a=0;a<5;a++)ring(0,h*.51,z-.058*a,r*(1-a*.119),.059,a===2?light:slate,29,0);
+  drift(()=>{for(let j=0;j<8;j++)box(0,h*.51,z-.34,r*1.44,.064,.091,bronze,29,0,0,j*PI/8)});
+  q.motion=(f,time)=>pendulum(0,h*.51,z,time*.41+f*PI);break
+ }
+ case 'F19':{
+  for(let s of signs)onWall(s,()=>{
+   for(let a=-2;a<=2;a++)for(let j=0;j<6;j++){
+    const x=a*d*.17,y=.43+j*.396;
+    box(x,y,0,d*.164,.37,.28,0x4a3430,7);
+    box(x,y,-.157,.384,.071,.068,ink,29);
+    if((j+a)%3===0)drift(()=>box(x,y-.072,-.244,.302,.021,.29,bone,0,.13,.44))
+   }
+  });
+  for(let a=-4;a<=4;a++)drift(()=>box(a*.26,1.6+.23*sin(a*4),z-.57,.3,.21,.022,bone,0,a*.15,.13,a*.52));
+  q.motion=(f,time)=>moving.position.y=-f*.32+.04*cos(time);break
+ }
+ case 'A3W':{
+  for(let s of signs)for(let j=0;j<5;j++){
+   const v=depth(j,5),x=s*(L-.61);
+   if(i!==1||j!==2)chairOfOak(x,v,-s*PI/2,j%2?blood:slate);
+   const top=h-.26-.14*cos(j);
+   rod([x,h,v],[x,top-.41,v],.017,bronze);
+   drift(()=>box(x,top-.46,v,.056,.83,.54,j%2?bone:ink,7,-s*.24,0,.18*s))
+  }
+  for(let s of signs)rent(s*(L-.63),h-.12,z,1.26,h*.77,s>0?blood:slate,3,PI);
+  q.motion=(f,time)=>moving.position.y=-.65*f+.067*cos(time);break
+ }
+ case 'G2':{
+  for(let s of signs)for(let j=0;j<5;j++){
+   const v=depth(j,5),x=s*(L-.49);
+   cyl(x,h/2,v,.18,h,slate,29,16);
+   for(let n=0;n<11;n++)cyl(x,.6+n*.183,v,.388,.121,n===k+2?light:bronze,n===k+2?9:29,16,.7);
+   if(s>0)catenary([-x,h-.12,v],[x,h-.12,v],.5+.14*sin(j),.044,ink);
+   drift(()=>ring(x,1.26,v,.426,.048,light,9))
+  }
+  q.motion=(f,time)=>moving.position.y=.58*(1-f)*sin(time*2)-f*.73;break
+ }
+ case 'G4':{
+  for(let s of signs){
+   const x=s*(L-.52);
+   bed(x,mid,.95,2.04,i===2?blood:slate,13+i);
+   for(let j of signs)for(let a of signs)rod([x+j*.48,.15,mid+a],[x+j*.48,h,mid+a],.028,bronze);
+   drift(()=>{
+    box(x,h-.48,mid,1.02,.13,2.07,0x68362c,7);
+    oval(x,h-.69,mid,.445,.178,.88,bone,7);
+    oval(x,h-.68,mid+.73,.391,.133,.256,slate,7)
+   });
+   rent(x,h-.44,mid-1.11,1.07,1.3,bone,3,PI)
+  }
+  q.motion=(f,time)=>moving.position.y=-f*.67+.043*cos(time*1.6);break
+ }
+ case 'N-W':{
+  for(let s of signs)onWall(s,()=>{
+   for(let j=0;j<17;j++){
+    const x=(j-8)*d*.054;
+    const y=1.34+.51*sin(j*.75+i)+.26*cos(j);
+    box(x,h*.49,.08,d*.054,h*.92,.16,0x1c323b,25);
+    drift(()=>{
+     box(x,.5*y,-.06,d*.056,y,.19,0x39697b,25);
+     oval(x,y,-.17,d*.063,.16,.13,j%4?bone:light,j%4?0:9)
+    })
+   }
+   for(let y of [.12,h-.17])box(0,y,-.044,d-.34,.13,.174,bronze,29)
+  });
+  for(let j=0;j<13;j++)line([-L,.067,mid+.246*j],[L,.067,mid+.246*j+.305*sin(j)],.086,.022,j%2?slate:0x527e87,25);
+  q.motion=(f,time)=>moving.position.y=f*.72+.131*sin(time*1.86);break
+ }
+ case 'N-E':{
+  for(let s of signs)onWall(s,()=>{
+   for(let j=-1;j<=1;j++){
+    let x=j*d*.31;
+    box(x,1.68,.083,d*.267,2.56,.155,ink,7);
+    for(let a of signs){
+     box(x+a*d*.128,1.68,-.016,.11,2.62,.078,bronze,29);
+     box(x,1.68+a*1.245,-.018,d*.268,.093,.079,bronze,29)
+    }
+    oval(x,1.162,-.063,.57,.486,.146,slate,7);
+    if(i!==0||j)drift(()=>oval(x,1.948,-.12,.356,.526,.193,bone,0,0,0,.17*s,2));
+    for(let a=-2;a<=2;a++)rod([x+.077*a,2.07,-.33],[x+.113*a,.64,-.28],.026,blood,7,.11)
+   }
+  });
+  q.motion=(f,time)=>moving.position.y=.025*sin(time)-.49*f;break
+ }
+ case 'N-NW':{
+  for(let s of signs)for(let j=0;j<11;j++){
+   let v=depth(j,11),x=s*(L-.31),bottom=.36+.063*j;
+   rod([x,bottom,v],[x,h,v],.142,0x6b5645,29,1,14);
+   cyl(x,bottom,v,.21,.136,bronze,29,16,1.15);
+   drift(()=>box(x-s*.24,h-1.22,v,.113,2.01,.042,bone,7,0,.13*s,.098*j*s))
+  }
+  q.motion=(f,time)=>moving.position.x=.209*sin(time*(f?2:5));break
+ }
+ case 'N-NE':{
+  for(let s of signs)for(let j=0;j<8;j++){
+   const x=s*(L*.84-.15*cos(j)),v=depth(j,8),y=1.2+.73*sin(j+i);
+   rod([x,h,v],[x,y,v],.016,bronze);
+   drift(()=>{
+    cyl(x,y,v,.177,.664,0x734137,25,8,.71);
+    for(let a of signs)cyl(x,y+a*.31,v,.2,.066,bronze,29,8);
+    oval(x,y,v,.093,.254,.093,light,9)
+   });
+   waxCluster(x,v,3,.064,.63,light,false)
+  }
+  q.motion=(f,time)=>moving.position.y=.51*f+.049*sin(time);break
+ }
+ case 'SE-W':{
+  for(let s of signs)for(let j=0;j<17;j++){
+   const v=depth(j,17),x=s*(L-.135);
+   line([x,.19,v],[x-s*.32,h,v],.04,.042,j%3?blood:bronze,7);
+   if(s===1)drift(()=>catenary([-x,h-.19,v],[x,h-.19,v],.28+.36*sin(j*1.51)**2,.021,j%4?blood:bone));
+   if(j%4===0)ring(x-s*.16,h*.52,v,.343,.11,bronze,29,0,PI/2)
+  }
+  for(let j=-5;j<=5;j++)line([-L,.069,mid+j*.14],[L,.069,mid+j*.14+.38],.034,.012,blood,7);
+  q.motion=(f,time)=>moving.position.y=-.27*(1-f)+.069*sin(time);break
+ }
+ case 'SE-N':{
+  for(let s of signs)for(let j=0;j<19;j++){
+   let x=s*(L-.27-.2*sin(j*4)),v=depth(j,19);
+   rod([x,h,v],[x+.15,.66+.42*cos(j*3),v],.122,0x7c9da8,25,.06,6);
+   drift(()=>rod([x,.18,v],[x,1+.46*cos(j*1.32),v],.047,light,9,.12))
+  }
+  for(let j=0;j<13;j++)box(0,.069,mid+(j-6)*.146,L*1.75,.03,.081,j%2?ink:slate,29);
+  q.motion=(f,time)=>moving.position.y=.64+.53*sin(time*2.45)-f*.59;break
+ }
+ case 'SE-E':{
+  for(let s of signs)for(let j=0;j<6;j++){
+   const v=depth(j,6),x=s*(L-.39);
+   cyl(x,1.16,v,.29,2.23,j%2?ink:bronze,29,18);
+   for(let a=0;a<5;a++)drift(()=>box(x-s*.31,.62+a*.448,v,.042,.38,.27,a===2?blood:bone,7,.31,a*.08));
+   if(s===1)catenary([-x,h-.77,v],[x,h-.77,v],.48,.067,bone,12,7)
+  }
+  q.motion=(f,time)=>moving.position.y=-.22*f+.104*sin(time*5);break
+ }
+ case 'SE-S':{
+  for(let s of signs)for(let j=0;j<5;j++){
+   const x=s*(L-.48),v=depth(j,5);
+   for(let a=0;a<1+(j+i)%3;a++){
+    oval(x,.275+.415*a,v,.44,.286,.49,a===1?slate:0x927656,7,.45*a);
+    box(x,.28+.415*a,v,.92,.074,.25,ink,7)
+   }
+   drift(()=>{rod([x,h-.72,v],[x,h-.21,v],.024,bronze);
+    cyl(x,h-.77,v,.236,.049,light,29,12,1,0,PI/2)})
+  }
+  q.motion=(f,time)=>moving.position.y=-.48*f+.077*cos(time);break
+ }
+ case 'SE-A':{
+  for(let s of signs)onWall(s,()=>{
+   for(let j=-3;j<=3;j++){
+    const x=j*d*.13;
+    box(x,1.54,0,d*.127,2.8,.12,0x465361,25,.044*j);
+    drift(()=>line([x,.26,-.17],[x+.214,2.67,-.15],.055,.084,j===0?light:bronze,j===0?9:29))
+   }
+   box(0,1.06,-.235,d-.68,.082,.073,bronze,7)
+  });
+  for(let j=0;j<7;j++)box(.22*cos(j*PI),.065,depth(j,7),.23,.018,.364,bone,7,.22*cos(j*PI));
+  q.motion=(f,time)=>moving.position.y=.21*sin(time*(f?3:6));break
+ }
+ case 'SE-B':{
+  for(let s of signs)for(let j=0;j<6;j++){
+   const v=depth(j,6),x=s*(L-.49),a=.76+.39*sin(j);
+   cyl(x,a/2,v,.39,a,ink,29,12,.88);
+   oval(x,a+.286,v,.356,.452,.361,i===0?0x366267:blood,25,0,0,.147,2);
+   cyl(x,a+.736,v,.182,.212,bone,25,24,.74);
+   ring(x,a+.846,v,.154,.1,bronze);
+   drift(()=>{for(let j=0;j<4;j++)rod([x-.095*j,h-.12,v],[x-.086*j,a+1+.15*j,v],.018,j===1?light:blood,j===1?9:25,.48)})
+  }
+  q.motion=(f,time)=>moving.position.y=-.38*f+.12*sin(time);break
+ }
+ }
+ wingVault(id,q,tail,c);
+ scree(-t*(L-.11),mid,.53,14,0x765447,.072,true);
+ if(i%2)haul(L*.7,z,-.17,mid,.53,0x55181b,.079);
+ else scattered(-step*.29,mid+.38,step,1.15,7,.08,true)
+}
+
+
+// ---- 08-apse.js ----
+
+// Secondary architecture and the damage left by the rite in each building.
+const wingCraft={
+ H5N:7,H5W:3,C16:2,C20:0,F16:6,F18:7,F19:4,A3W:6,G2:9,G4:5,
+ 'N-W':3,'N-E':8,'N-NW':5,'N-NE':0,'SE-W':2,'SE-N':9,'SE-E':4,'SE-S':0,'SE-A':6,'SE-B':1
+};
+function wingVault(id,q,tail,c){
+ const {w,d,i,h,mid}=q,z=d-.69,L=w*.5-.39,style=wingCraft[id],sides=[-1,1];
+ const [iron,brass,trim,cloth,lit]=guild[style];
+ const v=min(h-.34,3.69),depth=min(d*.31,2.61),span=min(L-.15,3.82);
+ const traceAt=(x,z,r)=>{spatter(x,z,i+.453,r,.083);waxCluster(x,z,7,.082,.93,lit)};
+ const drops=(s,n,y,start,step,scale)=>{
+  for(let j=0;j<n;j++){
+   const x=s*(span-.18*sin(j)),Z=start+j*step,Y=y-.21*sin(j*1.66);
+   rod([x,h-.05,Z],[x,Y,Z],.014,brass);
+   maskRelic(x,Y,Z,scale,0xcab48e,-s*PI*.61,.21,.16*j);
+   if(j%2)lifeline([x,Y-.06,Z],[x-.33*s,Y-.46,Z+.23],.023,8,0x681616,.12,j)
+  }
+ };
+ // Floor-level light is concentrated under the damaged object, never on a door.
+ for(let s of sides){
+  const x=s*span;
+  if(w>5.86&&d>4.91&&id!=='H5N'){
+   const a=mid+depth*.32;
+   studyColumn(x,a,h,.198,brass,true);
+   block(x,a,.38,.38,0,h);
+   if(s<0)for(let j=0;j<3;j++)vaultRib(0,v-.96+j*.105,a+j*.104,span*2-.12*j,h-v+.61-.14*j,.16,j?brass:iron,(i+style)%4);
+   if(i%2===0||s<0){
+    pennant(x-s*.33,h-.22,a-.083,.84,h-2.21,cloth,(style+i)%3);
+    quill(x-s*.31,h-1.07,a-.2,.21,.79,.053,trim,0,.03,PI,1)
+   }
+  }
+  const X=s*min(span,L-.33);
+  switch(id){
+  case 'H5N':{
+   for(let j=0;j<5;j++){
+    const Z=.91+j*(d-1.83)/4,u=s*(L-1.99);
+    if(j!==i)chairOfOak(u,Z,-s*PI/2,cloth,true,(i+j)%2===1?j%3:null);
+    waxCluster(s*(L-.31),Z,5,.895,.78,lit);
+    lifeline([s*(L-.83),1.02,Z],[s*(L-.93),h-.22,Z-.42],.037,16,0x751512,.36,j)
+   }
+   const X=s*min(L*.56,2.42);
+   rent(X,h-.18,z,1.06,h-1.11,0x74251d,3,PI,.08*s);
+   for(let j=0;j<4;j++)lifeline([s*.07,2.66,z-.12],[X+.176*j,h-.29,z-.98*j],.074,16,0x551812,.97,j);
+   if(s<0)frame(0,z-.057,PI,()=>{
+    bossSeal(0,2.67,0,1.19,7,true);
+    maskRelic(0,2.62,.37,1.34,0xd5ac71,0,.13,.18);
+    for(let j=-3;j<=3;j++){
+     const x=j*.224;
+     lifeline([x*.42,2.25,.56],[x,.11,.38],.031,10,0x661914,.12,j+4);
+     waxCluster(x,.53,5,.07,1.2,lit)
+    }
+    glow(0,2.13,1,3.34,0xff903a,.68)
+   });
+   break
+  }
+  case 'F16':{
+   for(let j=0;j<4;j++){
+    const X=s*(span-.45),Z=1.25+(d-2.58)*j/3,Y=1.91+.38*cos(j*3+i);
+    for(let a of sides)rod([X+.165*a,h,Z],[X+.147*a,Y+.53,Z],.026,trim,29);
+    for(let a=0;a<4;a++)cyl(X,Y+a*.14,Z,.386-.066*a,.148,brass,29,24,.85);
+    ring(X,Y,Z,.39,.058,trim);oval(X,Y-.089,Z,.12,.159,.119,trim,29);
+    if(j%2)traceAt(X,Z,.55)
+   }
+   if(s>0){
+    for(let j=0;j<12;j++){
+     const a=j*PI/6;
+     quill(-sin(a)*1.16,.092,mid+1.16*cos(a),.12,.36,.038,j===5?lit:trim,0,PI/2,-a,0,j===5?9:29)
+    }
+    ring(0,.091,mid,1.4,.019,trim);
+    traceAt(-1.84,mid+.74,.9)
+   }
+   break
+  }
+  case 'N-E':case 'H5W':case 'C16':case 'A3W':{
+   const paper=id==='H5W',cast=id==='C16',mercy=id==='A3W';
+   const X=s*min(L*.58,2.34),y=min(2.37,h*.52);
+   if(paper)clotOfPaper(X,h-.23,z,min(.95,L*.38),h-1.43,3+i,PI);
+   else if(!cast){
+    const width=min(1.831,L*.68);
+    frame(X,z,PI,()=>{
+     rent(0,h-.27,.034,width,h-.59,mercy?s>0?0x6b2436:0x24303d:0x36292a,i+2,0);
+     for(let j=0;j<3;j++)ring(0,y,.21,width*(.33+.043*j),j?.018:.061,j?trim:brass,29,0);
+     if(!mercy||i!==1)maskRelic(0,y,.32,width*.655,0xdbc098,0,.132,.2*s);
+     for(let a=-2;a<=2;a++)lifeline([a*.112,y-.21,.46],[a*.293,.12,.22],.031,12,0x63131b,.146,7+a);
+     glow(0,y,.48,width*1.37,mercy?lit:0xdfb476,.54)
+    })
+   }
+   if(cast||paper)drops(s,4,min(2.91,h-.66),1.09,(d-2.21)/4,cast?.53:.313);
+   if(L>2.46)traceAt(X,z-.48,.91);
+   break
+  }
+  case 'G2':case 'F18':case 'N-NW':case 'SE-N':{
+   const ice=id==='SE-N',wire=id==='G2';
+   for(let j=0;j<7;j++){
+    const Z=.87+(d-1.71)*j/6;
+    const len=.57+.41*sin(j*.29+i)**2;
+    if(ice)crystal(X,.065,Z,len*1.51,.188,0x7ab9c3,j,.37*s);
+    else if(wire)lifeline([X,h-.11,Z],[s*.13,h-.48,mid],.036,14,0x5c271b,.58+.25*sin(j*2.31),j);
+    else quill(X,1.31,Z,.17,len,.21,brass,.23*s,.42,i+j,1)
+   }
+   if(s===1)votiveWheel(0,min(h-1.091,3.11),mid,min(1.11,L*.56),style);
+   break
+  }
+  case 'N-W':case 'SE-W':case 'N-NE':case 'SE-B':{
+   const web=id==='SE-W',tide=id==='N-W';
+   for(let j=0;j<9;j++){
+    const Z=.63+(d-1.23)*j/8;
+    const X=s*span,Y=min(h-.45,2.78+.33*sin(j));
+    const knee=[X*.72,Y,Z+.29];
+    rod([X,.16,Z],knee,.111,web?0x572314:tide?0x274a49:brass,51,.42,11);
+    lifeline(knee,[s*.043,h-.24,mid],.061,12,web?0x931316:tide?0x607a77:trim,.39,j);
+    if(j%3===0)quill(X*.72,Y,Z,.31,.67,.117,lit,.47*s,.16,0,1,9)
+   }
+   break
+  }
+  default:{
+   const side=s*min(span,L-.12),Y=h-.44;
+   for(let j=0;j<4;j++){
+    const Z=.93+j*(d-1.94)/3;
+    if(id==='SE-E'||id==='F19')clotOfPaper(side,Y,Z,.61,.82+.19*j,j+2,-s*PI/2);
+    else if(id==='SE-A'||id==='G4')maskRelic(side,1.49+.42*sin(j),Z,.51,j===i?trim:0xcfb889,-s*PI/2,.092,.27);
+    else rent(side,Y,Z,min(1.41,d*.18),h*.41,cloth,j,s*PI/2,.032)
+   }
+   if(span>1.61)traceAt(side*.81,z-.58,.51)
+  }
+  }
+ }
+}
+
+
 // ---- 08-athletics.js ----
 // The service wings and gym use the same showers and changing rooms.
 // Use a local bay frame; a full-width aisle is always left at the door.
@@ -15089,7 +15552,7 @@ function hallDress(b,k,H){
  const library=b.kind==='library',oval=b.kind==='forum',gym=b.kind==='gym',villa=b.kind==='villa';
  const t=library?tierSpec(b,k):{x:0,z:0,w:b.w,d:b.d},
   w=t.w,d=t.d,z1=t.z+d/2,z0=t.z-d/2,tot=max(1,round(d/6.97));
- const scale=min(1,(H-2.74)*.766),radius=food?min(5.91,w*.186)-.471:library&&k>=5?3.19:min(w*.286,6.18);
+ const scale=min(1,(H-2.74)*.766),radius=food?min(5.91,w*.186)-.471:library?(k>=5?3.19:5.24):min(w*.286,6.18);
  const within=(x,z)=>!oval||((x/(w*.5))**2+(z/(d*.5))**2)<.878;
  if(radius>3.6&&!gym&&!villa){
   for(let j=0;j<tot;j++){
@@ -15100,6 +15563,7 @@ function hallDress(b,k,H){
     let x=s*radius;
     if(library&&z<2.62)continue;
     if(!food||j>=floor(d/7))box(x,H*.5,z,.316,H,.397,tone);
+    if(library)block(x,z,.61,.59,0,H)
     for(let q of [-1,1]){
      box(x+.172*q,H*.5,z+.154,.077,H,.112,cap,29);
      box(x+.139*q,H*.5,z-.195,.063,H,.05,trim,29)
@@ -15300,13 +15764,8 @@ function municipalHall(b,k,H){
  const id=b.id,row=cityWorks[id];if(!row)return;
  const D=b.d/2,c=row[5],p=min(3.12,b.w*.24),front=D-5.69;
  const put=(...s)=>civicDesk(id,...s);
- if(civicAnnexes[id]){
-  if(k===0){
-   const [,,,,finish,a,d]=civicAnnexes[id],z=max(1.92,D-4.2);
-   put(0,finish,-p,z,-.12);
-   put(1,a,p,z-1.84,-.62);put(2,d,-p,z-3.95,.71)
-  }
- }else if(id==='J1'&&!k){
+ if(civicAnnexes[id])return;
+ if(id==='J1'&&!k){
   // Stations follow the outer lanes, away from the net and the basket stands.
   for(const [j,[x,z]] of [[-20,18],[-20,-18],[20,-18],[20,18]].entries()){
    put(j,['西南 · 发令','西北 · 一棒','东北 · 二棒','东南 · 终点'][j],x,z,x<0?PI/2:-PI/2);
@@ -15460,19 +15919,31 @@ function sideLibrary(b,k,H,side,lo,hi,start,last,kinds,zones,seed=0){
    const iron=0x31282a,brass=oldBell,skin=kind===5||kind===6||kind===8||kind===16?0x75403a:0x84776c;
    const wide=w>=6.38&&D>=5.14,c=wide?2.236:1.186,h=wide?min(3.113,H-.691):2.264;
    const jamb=min(.86,max(0,(w-c)*.5-1.36))*sin(hauntKey(id)*1.32);
-   partition(w,H-.179,c,h,skin,jamb);
-   const hasInstrument=w>c+1.83&&hauntKey(id)%4===0;
+   const motif=wingCraft[b.id];
+   partition(w,H-.179,c,h,motif!=null?guild[motif][5]:skin,jamb);
+   const bay=k*2+(side>0?1:0),title=j===(k%2?0:n-1)&&wingPlans[b.id]?.[1][bay];
+   const hasInstrument=!title&&w>c+1.83&&hauntKey(id)%4===0;
    const freeSide=hasInstrument?-side:jamb>0?-1:1;
-   if((w-c)*.5-freeSide*jamb>1.08)circuitStation(b,k,id,freeSide*(w*.5-.594),.115,0,kind,H-.26);
-   addDoor(jamb,0,0,c,h,wide?'lab':'room',id);
+   if(!title&&(w-c)*.5-freeSide*jamb>1.08)circuitStation(b,k,id,freeSide*(w*.5-.594),.115,0,kind,H-.26);
+   const leaf=addDoor(jamb,0,0,c,h,wide?'lab':'room',id);
    if(hasInstrument){
     frame((w*.5-.614)*side,.322,0,()=>inHandscale(()=>{
      const m=['record','press','record','night','press','night','roll','clutch','press','sluice','night','timer','night','magnet','record','roll','roll'][kind];
      shelfMemory(id,ashVeil.visible?'pyre':m,0,0,hauntKey(id))
     }))
    }
-   floorLabel(jamb,h+.306,-.174,min(1.93,w*.419),.313,publicRoomLabels[kind],PI);
-   if(h+1.113<H)vaultRib(jamb,h-.126,-.179,c+.441,.966,.217,brass,kind%3);
+   floorLabel(jamb,h+.306,-.174,min(1.93,w*.419),.313,title||publicRoomLabels[kind],PI);
+   if(title){
+    const [,edge,trim,fabric,lumen]=guild[motif];
+    for(let s of [-1,1]){
+     const x=jamb+s*(c/2+.39);
+     if(abs(x)>w/2-.17)continue;
+     studyColumn(x,-.17,h+.16,.155,edge,false);
+     quill(x,h+.16,-.246,.184,.578,.111,trim,.15*s,0,0,1);
+     glow(x,h+.29,-.417,1.61,lumen,.44)
+    }
+    vaultRib(jamb,h+.094,-.264,c+.95,min(1.32,H-h-.49),.21,edge,motif%4);
+   }else if(h+1.113<H)vaultRib(jamb,h-.126,-.179,c+.441,.966,.217,brass,kind%3);
    for(let v of [-1,1]){
     const x=v*(w*.5-.063);
     studWall(x,D*.5,.12,D,H-.172,skin);
@@ -15493,6 +15964,7 @@ function sideLibrary(b,k,H,side,lo,hi,start,last,kinds,zones,seed=0){
     if(j===1)leak((w*.5-.96),1.427,D+.086,1.274,2.676)
    }
    const tail=D+.56<length;
+   if(title)return wingRoom(b,k,bay,w,D,H,jamb,leaf,tail);
    let pad=tail?1.721:.132,space=D-pad;
    if(tail){
     // All fixtures face the outer wall, outside the two opposing
@@ -15590,7 +16062,7 @@ function civicRoom(b,k,H){
  const theatre=b.id==='C16'&&!k,session=b.id==='A1'&&k===2;
  if(!theatre&&!session&&b.id!=='H5W'&&b.kind!=='villa'&&(b.w>=24||b.kind==='food'||b.id==='F17W'))hallDress(b,k,H);
  if(b.oval){forumRoom(b,k,H);lostForum(b,k,H);return}
- if(b.kind==='food'||b.id==='F17W'){messRoom(b,k,H);return}
+ if(b.kind==='food'&&b.id!=='H5N'||b.id==='F17W'){messRoom(b,k,H);return}
  if(b.kind==='library'){libraryRoom(b,k,H);return}
  if(b.kind==='gym'){athleticsHall(b,k,H);return}
  const w=b.w,d=b.d,hw=w/2-.336,hd=d/2-.387;
@@ -15625,13 +16097,18 @@ function privateApartment(b,k,H,w,d){
  const z=d-f;
  if(z>3.414)frame(x,f,0,()=>{
   partition(half*2,H-.154,1.126,2.147,0x857d68);
-  addDoor(0,0,0,1.126,2.147,'room',b.id+'.sleep.'+k,'卧室');
+  const title=wingPlans[b.id]?.[1][2*k];
+  const leaf=addDoor(0,0,0,1.126,2.147,'room',b.id+'.sleep.'+k,title||'卧室');
   for(let t of [-1,1])studWall(t*(half-.057),z/2,.114,z,H-.21);
   if(z>7.236){
    frame(0,z-4.328,0,()=>{
     partition(half*2,H-.166,1.322,2.274,0x73645e);addDoor(0,0,0,1.322,2.274,'room',b.id+'.study.'+k,'书房')
    });
    roomLamp(.47,z*.236,H,0xffdf73)
+  }
+  if(title){
+   floorLabel(0,2.51,-.21,1.49,.32,title,PI);
+   return wingRoom(b,k,k*2,half*2,z>7.236?z-4.328:z,H,0,leaf,z>7.236)
   }
   frame(half-1.12,z-1.596,.0,()=>bed(0,0,.988,2.109,0x805850,mark));
   frame(-half+1.166,z-1.183,0,()=>studentDesk(0,0,1.487,true));
@@ -15640,7 +16117,8 @@ function privateApartment(b,k,H,w,d){
   rent(half-.323,H-.217,z-1.556,1.869,H-.662,0x6c413b,mark%5,-PI/2)
  });
  const u=-x;
- frame(u,d*.56,0,()=>{
+ if(wingPlans[b.id]?.[1][k*2+1])frame(u,.74,0,()=>wingRoom(b,k,k*2+1,half*1.86,d-.74,H,0,null));
+ else frame(u,d*.56,0,()=>{
   const width=half*1.88;
   if(d>8.5)staffAnnex(width,d*.314,H,k%2===0,k+1);
   else{
@@ -15974,7 +16452,7 @@ function learningRooms(t,H,k){
   for(let j=0;j<4;j++)frame(-3.914,-29.443+j*4.237,PI/2,()=>relayWard(j,H,1))
  }else{
   for(let j=0;j<3;j++){
-   frame(-3.71,-27.118+j*5.627,.029*j,()=>archiveWork(j,H));
+   frame(-1.46,-32.107+j*6.027,.029*j,()=>archiveWork(j,H));
    frame(2.76,-27.963+j*5.112,-PI/2,()=>relayWard(j,H,1))
   }
   // Retain the central crossing to the sealed manuscript on the west.
@@ -16618,7 +17096,8 @@ function libraryThreshold(t,H){
   }
   for(let j=0;j<6;j++){
    let v=(j-2.5)*10.142;
-   ruinedLocker(s*(s<0?43.18:42.81),v,-s*PI/2,j%4,8);
+   // The last east bay ends in a courtyard, not a rectangular room.
+   ruinedLocker(s*(s<0?43.18:j===5?38.55:42.81),v,-s*PI/2,j%4,8);
    for(let i of [-1,1]){
     let u=s*(19.52+i*4.16);
     if(j===5)condemnedSofa(u,v,PI-j*.052);
@@ -16631,7 +17110,7 @@ function libraryThreshold(t,H){
   }
   for(let i=0;i<5;i++){
    const z=-29.724+i*9.137;
-   sealedStacks(s*10.62,z,-s*PI/2,6.97,3.791,8,32,i%2?.323:.102);
+   sealedStacks(s*9.12,z,-s*PI/2,6.97,3.791,8,32,i%2?.323:.102);
    if(i%2===0){tornCeiling(s*12,z,H,2.132);rent(s*9.442,H-.163,z,1.498,3.917,0x64382b,i+1,PI/2)}
    glow(s*9.101,2.763,z,3.462,0xeb9741,.4)
   }
@@ -16817,7 +17296,7 @@ function libraryRoom(b,k,H){
    let a=j*TAU/34;
    frame(0,0,a,()=>{
     box(0,H*.411,9.72,1.827,H*.807,.532,0x775234,'wood');
-    block(0,9.72,1.821,.571,0,H*.86);
+    block(0,9.52,1.814,.98,0,H*.86);
     for(let side of [-1,1]){
      box(.818*side,1.817,9.259,.067,3.298,.427,0x644432,7);
      box(.818*side,1.817,9.039,.029,3.313,.028,0xb4814a,29);
@@ -16860,8 +17339,10 @@ function libraryRoom(b,k,H){
   circularIndex(H,k);
  });
  for(let j=0;j<8;j++){
-  let x=6.602+j*4.26;if(x>t.x+w*.5-1.91)break;
-  for(let s of [-1,1])frame(x,t.z+s*d*.27,0,()=>{
+  let x=k===1?6.602+j*4.26:[6.97,10.86,14.53,18.27][j];if(x==null)break;if(x>t.x+w*.5-1.91)break;
+  for(let s of [-1,1]){
+   const setback=k===1&&s>0&&j===3?2.7:0;
+   frame(x,t.z+s*d*.27-setback/2,0,()=>{
    const rows=4+(k+j+s+1)%5;
    const broken=j===1&&s===-1&&k%2===0,height=.41+rows*.433;
    if(broken){
@@ -16873,12 +17354,13 @@ function libraryRoom(b,k,H){
     }
     leak(1.356,1.049,0,2.831,1.742,PI/2);return
    }
+   const span=d*.339-setback;
    const pieces=()=>{
-    box(0,height*.5,0,.786,height,d*.339,0x5a3b26,'wood');
+    box(0,height*.5,0,.786,height,span,0x5a3b26,'wood');
     for(let l=0;l<rows;l++){
      const y=.373+l*.43;
-     box(0,y,0,.966,.058,d*.339,0xb08a5c,'wood');
-     const length=d*.339,count=ceilN(length/.795);
+     box(0,y,0,.966,.058,span,0xb08a5c,'wood');
+     const length=span,count=ceilN(length/.795);
      for(let m=0;m<count;m++){
       let z=(m+.5-count*.5)*length/count;
       if((m+j+13*l)%19===0)continue;
@@ -16890,10 +17372,11 @@ function libraryRoom(b,k,H){
      }
     }
    };
-   if(j===3)activeStack(pieces,height,d*.339,k,s);
-   else {pieces();fixtureBlock(0,0,.952,d*.339,0,height)}
+   if(j===3)activeStack(pieces,height,span,k,s);
+   else {pieces();fixtureBlock(0,0,.952,span,0,height)}
    if(j%2)roomLamp(1.811,0,H,0xefcb95)
   })
+  }
  }
 }
 function lowerRooms(b,H){
@@ -17114,12 +17597,12 @@ function negativeLibrary(H){
  frame(-21.4,-20.87,0,()=>{
   const h=H-.075;
   for(let s of [-1,1]){
-   wall(5.655*s,h/2,0,6.532,h,.322,0x30211e,7);
-   wall(8.847*s,h/2,-6.693,.312,h,13.55,0x2d211f,7);
+   wall(5.542*s,h/2,0,6.306,h,.322,0x30211e,7);
+   wall(8.847*s,h/2,-6.755,.312,h,13.79,0x2d211f,7);
    sealedStacks(5.752*s,.31,0,6.19,h-.174,8,21,.21);
    for(let j=0;j<3;j++)sealedStacks(s*8.503,-2.71-4.14*j,-s*PI/2,3.998,h-.174,7,11,.32);
-   walkingShelf(1.19*s,0,0,2.364,3.676,2.608,s,{vault:true});
-   studyColumn(s*2.641,1.046,h-.142,.175,oldBell,false);
+   walkingShelf(1.19*s,1.249,0,2.364,3.676,2.608,s,{vault:true});
+   studyColumn(s*2.641,2.097,h-.142,.175,oldBell,false);
    fallLight([2.651*s,h-.23,1.58],[1.297*s,.116,2.16],.158,1.298,0x84d6ae,.226);
    glow(s*2.238,1.986,1.662,3.295,0x70c2af,.478);
    for(let j=0;j<5;j++){
@@ -17133,7 +17616,7 @@ function negativeLibrary(H){
     driftLeaves(x,z,.154,1.9,2.94,8,true)
    }
   }
-  wall(0,h/2,-13.396,17.845,h,.274,0x2a211e,7);
+  wall(0,h/2,-13.396,17.382,h,.274,0x2a211e,7);
   wall(0,(H+3.68)/2,0,4.89,max(.139,H-3.68),.312,0x362019,7);
   floorLabel(0,3.976,.23,4.914,.463,'八　·　无　借　书　人',0,target,'#cce9cb','#142822');
   for(let i=0;i<3;i++){
@@ -17167,7 +17650,7 @@ function northernStacks(k,H){
     fallLight([x,H-.817,z],[x,.228,z+.261],.159,1.87,0xf4c47e,.186)
    }
    if((j+k)%2===1){
-    let tilt=x+.721;
+    let tilt=x+(j===2?3.27:.721);
     box(tilt,1.087,z+3.031,2.611,2.172,1.422,bookOil,7,.284,.03,-.218);
     for(let i=0;i<5;i++){
      box(tilt,1.294+i*.227,z+3.643,2.914,.12,.557,0x87583b,7,.284,0,-.218);
@@ -17191,7 +17674,7 @@ function northernStacks(k,H){
  }
  // Short bays south of the circular reading room. Break every other row.
  for(let j=0;j<4;j++){
-  const z=k<3?22.2:18.19;
+  const z=k===1?22.2:18.19;
   let x=-35.612+j*8.114;
   if((j+k)%3===1){
    sealedStacks(x,z,PI-.24*sin(j),5.762,3.572,6,18,.23);scattered(x,z-1.243,7.443,2.676,13)
@@ -17303,10 +17786,10 @@ function catalogueFixture(row,H){
  })
 }
 const libraryBoxes=[
- [[-33.146,6.16],[-28.816,-14.52],[18.741,19.13],[30.56,25.72]],
+ [[-34.28,7.35],[-28.816,-14.52],[18.741,19.13],[30.56,25.72]],
  [[-27.72,16.811],[-18.364,-31.72],[8.67,-11.39],[-30.446,-10.267]],
- [[-10.016,17.704],[-37.371,-15.424],[13.181,-20.596],[18.877,12.421]],
- [[-7.091,15.249],[8.366,4.174],[-35.2,-27.057],[17.183,-11.371]],
+ [[-10.016,17.704],[-37.371,-15.424],[12.93,-20.596],[12.75,12.421]],
+ [[-7.091,15.249],[8.366,4.174],[-35.2,-27.057],[12.93,-11.371]],
  [[-11.387,17.614],[-28.923,-30.941],[-25.261,-30.536],[8.735,-13.783]],
  [[-27.144,-14.722],[-17.419,-6.389],[-30.634,-25.523],[-6.191,-7.849]],
  [[1.231,-30.634],[-38.391,-24.911],[-16.864,5.048],[-6.751,-9.341]]
@@ -17377,10 +17860,10 @@ function livingVolume(s,t){
 // ---- 08-returns.js ----
 // Aisles breathe out of phase until the compiler's story has been returned.
 function activeStack(build,h,d,k,sign){
- const s=roomBatch,rail=joint(target),reach=2.91;
+ const s=roomBatch,rail=joint(target),reach=k===1?2.91:2.03;
  const b={...rect(0,0,1.02+reach*2,d+.288),lo:groundY,hi:groundY+h,flag:'stack',area:target,scope};
  // Index its whole sweep once. The narrow phase tests its present pose.
- indexBlock(b);b.w=.509;
+ indexBlock(b);b.w=.536;
  inLayer(rail,()=>{
   build();
   for(let v of [-1,1]){
@@ -17693,6 +18176,10 @@ function companyFloor(b,p,y){
  return null
 }
 function studentTheatre(b,k,H){
+ // The last bow is taken on the real raised deck. Understage travel is separate.
+ const pool=fallLight([0,H-.31,-20.51],[0,stageDeckY+.064,-23.57],.16,1.98,0xffc670,.12);
+ const mark=xyz(0,0,stageLip-4.92);
+ roomBatch.bays.push({i:4,w:5,d:4.86,x:mark.x,z:mark.z,ca:cos(angle),sa:sin(angle),step:1,mid:2.45,first:3,flux:0,age:0,beam:pool,motion:()=>{}});
  const c=0x672330,copper=0xb38755,mahogany=0x493025,Z=stageLip;
  box(0,stageDeckY-.107,(stageBack+Z)/2,stageHalf*2,.214,Z-stageBack,0x7b5140,7);
  wall(0,1.147,Z,16.16,2.25,.206,0x3b2221,7);
@@ -17737,8 +18224,7 @@ function studentTheatre(b,k,H){
    let z=-8.596-i*1.393,x=(4.817+j*1.26+(i===3?1.219:0))*s;
    let rot=rd(-.047,.113)+.219*s;
    if((j+i)%5===1){packedCase(x,z,rot,c,1.12);continue}
-   chairOfOak(x,z,rot,0x661b20);
-   if(j%3===1)sittingCoat(x,z,rot,i%3)
+   chairOfOak(x,z,rot,0x661b20,true,j%3===1?i%3:null)
   }
   frame(s*10.853,-13.367,-s*PI/2,()=>{
    ruinedLocker(0,.225,0,2,6);
@@ -28580,6 +29066,110 @@ function vialsOfMoss(g,r,h,c,cap,royal){
 }
 
 
+// ---- 16-annex.js ----
+// Keys are floor*2 + bay. Use the real opening, not fixed map coordinates.
+// Each instruction is [bay, physical test, clue]. Room names also appear on the lintels.
+const wingPlans={
+ H5N:['碗底朝天的席位，才算空席。','陪席 长席 祭席',[[1,'far','走到长席尽头，数空碗'],[2,'guard','上楼在祭席中央格挡，替缺席的人受礼'],[0,'back','回陪席深处，背对空碗望向门口']]],
+ H5W:['暗房怕光。乳剂沾在负片背面。','负片库 空场 暗房',[[2,'shut','进暗房关门，等底片浮出'],[0,'right','底片缺左角，站到地面镜像的缺口'],[1,'watch','在空场深处直视放映墙，等一轮曝光']]],
+ C16:['人散尽了，剧场还在等最后一次谢幕。','侧幕 返场 追光 灯桥 舞台',[[2,'shut','关上追光室的门，让台下暗下来'],[0,'cross','从侧幕内沿翻滚穿过垂幕'],[1,'back','站在返场席后排，面向出口'],[4,'bow','从舞台两侧登台，在聚光下静立谢幕']]],
+ C20:['吊索相通。要把自己的重量也算进包裹里。','去皮 发运',[[0,'left','在去皮间踩下左秤床'],[1,'still','去发运间压住中央秤床两秒'],[0,'right','回去皮间踏右秤床，松开吊索']]],
+ F16:['钟楼拆掉那年，他们把十二点和五点分给两间教室。','日晷 暮钟',[[0,'watch','站到日晷深处，面向正午'],[1,'dial','沿暮钟地面表盘移动，停在五点的亮刻度上'],[1,'still','回到正中，静候钟声']]],
+ F18:['两层炉膛共用一根烟囱。风进不去，冷水才敢下来。','进风 灰场 回水',[[0,'shut','从进风间里面关门断风'],[2,'guard','在回水间中央格挡，挡住蒸汽'],[1,'far','下楼走到灰场深处放灰']]],
+ F19:['邮戳裂成了两半。信从斜槽滑落，不走原路。','收信 退信',[[1,'right','踏上退信间右侧散落的半枚邮戳'],[0,'left','去收信间拼合另一半'],[0,'shut','留在室内关门，等信滑下']]],
+ A3W:['会议记录说两院全票通过。隔墙另一边还留着一席。','多数席 空席 旁听席 异议席',[[0,'watch','在多数席深处注视表决墙'],[3,'back','到异议席后排背对表决墙'],[2,'shut','在旁听席关上隔音门'],[1,'still','在空席中央静默两秒']]],
+ G2:['铜排沿竖井接到屋顶。只让地下层亮一瞬。','回路 过载井 供电层 保险廊 汇流井 分闸室 降压间 断路室 避雷廊',[[8,'far','到最高层避雷廊尽头接引雷电'],[5,'shut','进分闸室合门，切断支路'],[2,'guard','在供电层中央格挡导流'],[0,'cross','翻滚穿过底层回路的断口']]],
+ G4:['两张床的床号写反了。上铺的梦要从另一张床醒来。','下铺 换班 上铺 空铺',[[0,'still','在下铺中央等呼吸平稳'],[3,'left','去楼上空铺左侧寻号'],[2,'right','走到上铺右侧归还号牌'],[1,'back','回换班室深处望向出口']]],
+ 'N-W':['海水被裱进了墙。潮水上楼，盐留在原地。','退潮 入海 潮头',[[1,'far','从入海厅走到浪头下'],[2,'cross','到楼上翻滚穿过潮线'],[0,'near','回退潮厅，停在门内盐线上']]],
+ 'N-E':['第一幅画没有署名。第二幅画只剩背影。','无名 自画像 背影',[[0,'watch','从无名厅深处正视肖像'],[2,'back','在背影厅后排转身望门'],[1,'shut','在自画像厅关门定影']]],
+ 'N-NW':['对流穿过两扇门。只留一扇开着，风才会转低。','迎风 背风',[[0,'far','进迎风廊引风'],[1,'both','保持迎风门开启，穿过背风门'],[1,'shut','留在背风廊内，关上背风门'],[0,'near','回迎风廊门内听低音']]],
+ 'N-NE':['垂下来的灯盏没有火。火藏在人的影子里。','无影 灯芯 灯油',[[2,'still','在灯油厅中央等两秒'],[1,'cross','翻过灯芯厅的火线'],[0,'back','在无影厅深处转身，寻找身后的影子']]],
+ 'SE-W':['横梁上的红线贯穿三层，错一针就会绷断。','起针 线脚 断线 穿针 收口',[[0,'left','从起针室左梭起针'],[3,'right','去穿针室踏右梭'],[4,'left','在收口室踏左梭'],[1,'guard','下楼，在线脚中央格挡拉紧经线']]],
+ 'SE-N':['雨往楼上落。关住上层的雨，楼下才会退水。','地漏 水尺 天井',[[1,'far','走到水尺尽头记下淹痕'],[2,'shut','从天井内侧关门截雨'],[0,'still','在地漏中央等水退尽']]],
+ 'SE-E':['一版简报被撕成三层。空白的地方才有学号。','付印 排字 油墨 校样 白页',[[1,'left','站上排字厅左侧反字'],[3,'back','在校样尽头背向铅字'],[4,'watch','去白页厅深处凝视纸墙'],[0,'guard','回付印厅中央格挡压版']]],
+ 'SE-S':['底层还在发粮，顶楼已断炊多年。','欠粮 领粮 过秤 封仓 空仓',[[1,'right','在领粮右侧踏下配给板'],[2,'still','上楼在过秤室中央等两秒'],[4,'far','把口粮送到空仓尽头'],[0,'left','回欠粮室踏左板核销']]],
+ 'SE-A':['舞谱压在地板下。两间排练室的节拍相反。','弱拍 强拍',[[0,'near','站上弱拍室门内的起舞线'],[0,'cross','翻过弱拍室中央的拍线'],[1,'rush','到强拍室向里奔跑，冲过中央拍线'],[1,'still','在强拍中央站定两秒收拍']]],
+ 'SE-B':['窑火从楼下烧到楼上。釉层一冷，血色才能浮出来。','青窑 红窑 釉池',[[0,'left','从青窑左侧取冷釉'],[1,'right','在红窑右侧叠上热釉'],[2,'shut','在釉池内关门封窑'],[2,'watch','走近釉池尽头，凝视釉墙等它冷却']]]
+};
+
+for(const plan of Object.values(wingPlans))plan[1]=plan[1].split(' ');
+function wingStage(id){
+ const {v,key,n,done}=civicState(id);
+ return done?wingPlans[id][2].length:(v[key+'path']??(n?1:0))
+}
+function wingReadout(id){
+ const [,rooms,route]=wingPlans[id],n=wingStage(id);
+ if(n>=route.length)return '已结案';
+ const [i,,text]=route[n];
+ return (n+1)+' / '+route.length+'　'+(i===4&&id==='C16'?1:1+floor(i/2))+'F · '+rooms[i]+'　'+text
+}
+function wingBody(q,p){
+ const dx=p.x-q.x,dz=p.z-q.z;
+ return {u:dx*q.ca-dz*q.sa,v:dx*q.sa+dz*q.ca}
+}
+function wingTest(q,mode,u,v,slot){
+ const middle=abs(u)<q.step*.74&&abs(v-q.mid)<.98;
+ const facing=sin(player.yaw)*q.sa-cos(player.yaw)*q.ca;
+ switch(mode){
+ case 'left':case 'right':return player.ground&&abs(v-q.mid)<.84&&abs(u-(mode==='left'?1:-1)*q.step)<.59;
+ case 'dial':return player.ground&&abs(hypot(u,v-q.mid)-1.16)<.44&&abs(wrap(q.hour-5*PI/6))<.29;
+ case 'bow':return player.ground&&abs(player.pos.y-stageDeckY)<.2&&abs(u)<1.72&&abs(v-q.mid)<1.23&&player.vel.length()<.16;
+ case 'near':return player.ground&&abs(u-q.jamb)<1.06&&v<1.39;
+ case 'far':return player.ground&&v>q.end-.6;
+ case 'watch':return v>q.end-.78&&facing>.84;
+ case 'back':return v>q.end-.78&&facing<-.84;
+ case 'shut':return q.door&&q.door.value<.04&&!q.door.opening&&v>.62;
+ case 'both':return slot.bays.every(t=>t.door.value>.87);
+ case 'guard':return middle&&duel.guard;
+ case 'still':return middle&&player.ground&&player.vel.length()<.18&&!player.roll&&!duel.attack;
+ case 'cross':return abs(v-q.mid)<.88&&player.roll>0;
+ case 'rush':return abs(v-q.mid)<.92&&player.vel.x*q.sa+player.vel.z*q.ca>2.65
+ }
+}
+function stepWings(dt){
+ if(phase!=='play'||level!==0||!indoorNow||ride)return;
+ const b=indoorNow,id=b.id,plan=wingPlans[id];if(!plan)return;
+ const p=player.pos,k=floorHere(b,p.y),slot=liveFloors.get(id+'/'+k);
+ if(!slot?.bays||abs(b.y[k]-p.y)>1.02&&id!=='C16')return;
+ const n=wingStage(id),step=plan[2][n],now=clockTime;
+ if(!slot.shown&&step){slot.shown=true;battleLine(cityWorks[id][1]+'　·　'+wingReadout(id),5)}
+ for(const q of slot.bays){
+  const {u,v}=wingBody(q,p),inside=abs(u)<q.w/2&&v>.22&&v<q.d;
+  const active=step?.[0]===q.i;
+  const spent=q.first>=0&&q.first<n;
+  const power=spent||!step||n>0&&active;
+  q.flux=approach(q.flux,+power,3.8,dt);
+  if(id==='F16'&&q.i===1){
+   if(spent)q.hour=5*PI/6;
+   else if(inside&&hypot(u,v-q.mid)>.36)q.hour=atan2(-u,v-q.mid)
+  }
+  q.motion(q.flux,now,inside?clamp(u/q.step,-1,1):0);
+  if(q.shutter){
+   const lift=q.flux*(q.h-.16);
+   q.shutter.scale.y=1-lift/q.h;
+   q.shutter.position.y=lift*(1+b.y[k]/q.h);
+   q.stop.lo=b.y[k]+lift;q.stop.closed=lift<q.h-.19;
+   q.stop.hi=b.y[k]+q.h
+  }
+  if(q.beam)q.beam.power=active?.28+.058*sin(now*2):spent?.14:.06;
+  if(inside&&step&&!q.inside)battleLine((active?'◆ ':'◇ ')+plan[1][q.i]+'　·　'+wingReadout(id),4);
+  q.inside=inside;
+  if(!active||!inside){q.age=0;continue}
+  const mode=step[1],ok=wingTest(q,mode,u,v,slot);
+  q.age=ok?q.age+dt:0;
+  const delay=mode==='still'||mode==='bow'?2:mode==='dial'?.48:mode==='watch'||mode==='back'?1.16:mode==='shut'?.62:0;
+  if(!ok||q.age<delay)continue;
+  const {v:visits,key}=civicState(id);
+  visits[key+'path']=n+1;q.age=0;
+  rustle(.093,126,.39);chime(190+62*n,.09,.74);
+  sparkLight(p,cityWorks[id][5],2.8,1.1,.45);
+  if(n+1===plan[2].length)cityFinish(id);
+  else{battleLine('◆ '+wingReadout(id),5.2);writeSave()}
+  break
+ }
+}
+
+
 // ---- 16-antecedents.js ----
 // Appended to the original fragment index. Save files retain all earlier
 // numbers, including the hand-bound docket in the Yungu lecture ring.
@@ -32554,122 +33144,37 @@ const cityWorks={
 };
 // The small wings have different histories. Save puzzle state, never a real-time deadline.
 const civicAnnexes={
- H5N:['北厅','盲宴','feast','摆齐六席，空出靠门的第一席。长桌只能成排添碗。','入席','添三碗','收一碗','席次表上，遇难者坐在来客身后。'],
- H5W:['学生活动中心','反面胶片','cold','先显影一张底片。观察缺角在左还是右，曝光时选择它的镜像。','显影','左曝光','右曝光','胶片的尽头，散场的人群倒退进火里。'],
- C16:['师生活动中心','闭幕时分','organ','灯熄才能落幕。关追光、落幕，最后再亮灯谢幕。','谢幕','开关追光','降下幕布','幕布坠落后掌声才刚刚开始。'],
- C20:['生活服务站','空包裹','scale','秤重须为六斤。每次添入一只四斤的空箱，包装纸可逐斤剥离。','寄出','加四斤','减一斤','收件人的名字透过空箱底部浮了上来。'],
- F16:['教师之家','旧钟','seal','十二小时的钟盘在正午停了。把指针拨回教职工最后离开的五点。','报时','快七时','慢三时','一桌教师在没有指针的时刻下了课。'],
- F18:['西北生活服务站','熄火','kiln','先关闭燃料，再开冷却水。顺序颠倒会触发汽锤，重新点火。','熄火','断燃料','冷却水','锅炉铭牌的背面刻着整栋楼的姓名。'],
- F19:['西北驿站','死信','queue','两只信箱各存半枚邮戳。收齐后，按信中写的方向投递。','拼邮戳','东箱','西箱','唯一送达的信，里面只有一小撮泥土。'],
- A3W:['交流中心西厅','分歧席','seal','有人一人占三票，有人两人共一票。让赞成和反对的票数相等。','计票','赞成三票','反对两票','少数意见留在椅背的抓痕里。'],
- G2:['后勤综合楼','最后一路电','cold','三路电源共用两把刀闸。只留下中路供电，两侧回路必须熄灭。','检测','切换一二路','切换二三路','地下层的灯只亮了一瞬。'],
- G4:['周转用房','重叠床号','feast','取下两个床位的旧号牌，再按相反顺序归还。','清点','甲床','乙床','当班的人睡在两张床之间。'],
- 'N-W':['北园西厅','被割下的海','flood','画框内缘只剩四尺。不能剪断画布，只能整卷放出或收回。','展卷','放三尺','收一尺','画框下面全是干涸的盐。'],
- 'N-E':['北园东厅','残缺肖像','cold','在每层颜料下验看题名。只有那位没有名字的人可以定影。','定影','揭一层','验看题名','最深处的脸与最外面那张相同。'],
- 'N-NW':['北园西廊','北风','organ','向相反的方向扳动两扇风门，听风声是否转低。','引风','西风门','东风门','风从封死的那一端吹了进来。'],
- 'N-NE':['北园东廊','不燃灯','kiln','让灯芯露出三寸。点灯之后查看没有影子的地面。','点灯','进一寸','退两寸','灯下唯独没有你的影子。'],
- 'SE-W':['东南庭院西楼','缺针','track','依次穿过左、右、左三个针眼，再拉紧线头。','缝合','左针','右针','线头绷紧时，墙的另一面传来呻吟。'],
- 'SE-N':['东南庭院北楼','冻雨','flood','冻雨每轮涨四尺。让水线回落到三尺，打开排水井。','排水','降一尺','涨四尺','雨点向上穿过了楼板。'],
- 'SE-E':['东南庭院东楼','简报','queue','校样里夹了两张空白纸。逐页审阅，抽走白纸后付印。','付印','翻页','抽白页','油墨渗出一串从未颁发的学号。'],
- 'SE-S':['东南庭院南楼','配给','scale','用四枚一袋的筹码凑出五枚，多出的只能按三枚一份退回。','核销','添四枚','退三枚','每枚筹码背后都是同一个人的指纹。'],
- 'SE-A':['东南庭院活动室','排练','race','发令后，十二秒内依次跑到内场和外场的标志旁交接。','发令','内场','外场','另一场排练在地板下继续。'],
- 'SE-B':['东南庭院艺术室','釉下血','tea','落釉会吞掉上一层的一半。先覆三滴青釉，再覆两滴红釉，凑出四滴。','上釉','青釉','红釉','釉色冷却，杯底升起一轮微红的月。']
+ H5N:['北厅','盲宴','feast','席次表上，遇难者坐在来客身后。'],
+ H5W:['学生活动中心','反面胶片','cold','胶片的尽头，散场的人群倒退进火里。'],
+ C16:['师生活动中心','闭幕时分','organ','幕布坠落后掌声才刚刚开始。'],
+ C20:['生活服务站','空包裹','scale','收件人的名字透过空箱底部浮了上来。'],
+ F16:['教师之家','旧钟','seal','一桌教师在没有指针的时刻下了课。'],
+ F18:['西北生活服务站','熄火','kiln','锅炉铭牌的背面刻着整栋楼的姓名。'],
+ F19:['西北驿站','死信','queue','唯一送达的信，里面只有一小撮泥土。'],
+ A3W:['交流中心西厅','分歧席','seal','少数意见留在椅背的抓痕里。'],
+ G2:['后勤综合楼','最后一路电','cold','地下层的灯只亮了一瞬。'],
+ G4:['周转用房','重叠床号','feast','当班的人睡在两张床之间。'],
+ 'N-W':['北园西厅','被割下的海','flood','画框下面全是干涸的盐。'],
+ 'N-E':['北园东厅','残缺肖像','cold','最深处的脸与最外面那张相同。'],
+ 'N-NW':['北园西廊','北风','organ','风从封死的那一端吹了进来。'],
+ 'N-NE':['北园东廊','不燃灯','kiln','灯下唯独没有你的影子。'],
+ 'SE-W':['东南庭院西楼','缺针','track','线头绷紧时，墙的另一面传来呻吟。'],
+ 'SE-N':['东南庭院北楼','冻雨','flood','雨点向上穿过了楼板。'],
+ 'SE-E':['东南庭院东楼','简报','queue','油墨渗出一串从未颁发的学号。'],
+ 'SE-S':['东南庭院南楼','配给','scale','每枚筹码背后都是同一个人的指纹。'],
+ 'SE-A':['东南庭院活动室','排练','race','另一场排练在地板下继续。'],
+ 'SE-B':['东南庭院艺术室','釉下血','tea','釉色冷却，杯底升起一轮微红的月。']
 };
-const civicMeasures={H5N:[3,-1,5],C20:[4,-1,6],F16:[7,-3,5],'N-W':[3,-1,4],'N-NE':[1,-2,3],'SE-N':[-1,4,3],'SE-S':[4,-3,5]};
-for(const [id,[name,title,kind,hint,a,b,c,story]] of Object.entries(civicAnnexes)){
+for(const [id,[name,title,kind,story]] of Object.entries(civicAnnexes)){
  const color=Object.values(cityWorks).find(t=>t[4]===kind)[5];
- cityWorks[id]=[name,title,hint,story,kind,color]
-}
-function annexAction(id,i,n,set,finish,q){
- const meter=civicMeasures[id],hint=cityWorks[id][2];
- const check=ok=>ok?finish():toast(hint);
- if(meter){
-  if(!i)return check(n===meter[2]);
-  const w=n+meter[i-1];
-  if(id==='F16')return set((w+12)%12);
-  if(w<0||w>12)return toast('已经到头。试试另一边。');
-  return set(w)
- }
- switch(id){
-  case 'H5W':
-   if(!i)return set(1,'缺角在左。镜中它会出现在哪边？');
-   if(!n)return toast(hint);
-   return i===2?finish():set(0,'两片阴影叠在了一起。')
-  case 'C16':
-   if(!i)return check(n===2);
-   if(i===2)return n===1?set(3,'幕布落下。台上还是黑的。'):toast('幕布卡住了，追光太亮。');
-   return set(n^1,n&1?'追光亮起。':'追光熄灭。')
-  case 'F18':
-   if(!i)return check(n===2);
-   if(i===2&&!n){
-    for(const e of localWar)if(inWorkshop(e,q,8))e.stun=max(e.stun||0,2);
-    return set(0,'汽锤撞开管道，附近的追兵失去平衡。')
-   }
-   return set(i,i===1?'供油中止。':'冷却完毕。')
-  case 'F19':
-   if(n===4)return check(i===2);
-   if(!i)return n===3?set(4,'旧戳上刻着一个西字。'):toast(hint);
-   return set(n|i,'取得半枚邮戳。')
-  case 'A3W':{
-   const yes=floor(n/10),no=n%10;
-   if(!i)return check(yes===no&&yes>0);
-   if(i===1&&yes>=6||i===2&&no>=6)return set(0,'票箱已满，重新表决。');
-   return set(n+(i===1?30:2))
-  }
-  case 'G2':
-   if(!i)return check(n===5);
-   return set(n^(i===1?3:6))
-  case 'G4':
-   if(!i)return check(n===9);
-   if(!n)return set(i,'第一块号牌已取下。');
-   if(n<3)return i===n?toast('这一侧已经空了。'):set(3+i,'先还后取的那块。');
-   if(n<6)return i===n-3?set(6+i,'再还另一块。'):set(0,'号牌合为一块，重新取下。');
-   if(n<9)return i===n-6?toast('去另一张床。'):set(9,'两张床各自有了编号。');
-   return toast('回去清点。')
-  case 'N-E':
-   if(!i)return check(n===8);
-   if(i===1)return set((n%5+1)%5,'新的一层露出来了。');
-   return set(n%5+5,['周','沈','程','　无名　','周'][n%5])
-  case 'N-NW':
-   if(!i)return check(n===5);
-   {const w=i===1?n-n%3+(n+1)%3:(n+3)%9;chime(w===5?82:247,.11,.37);return set(w,w===5?'低风穿廊。':'仍是尖锐的哨音。')}
-  case 'SE-W':
-   if(!i)return check(n===3);
-   return set([1,2,1][n]===i?n+1:0)
-  case 'SE-E':
-   if(!i)return check((n&12)===12);
-   if(i===1)return set((n&12)|((n+1)%4));
-   if(!(n&1))return toast('这一页还有字。');
-   return set(n|(n%4===1?4:8),'纸背有新鲜的指印。')
-  case 'SE-A':{
-   const start=oddities.find(t=>t.city?.id===id&&!t.city.i);
-   if(!i){start.callTime=clockTime;return set(1,'十二秒，先去内场。')}
-   if(start.callTime==null||clockTime-start.callTime>12)return set(0,'请重新发令。');
-   if(n!==i)return toast(hint);
-   return i===1?set(2,'去外场。'):finish()
-  }
-  case 'SE-B':
-   if(!i)return check(n===4);
-   return set(Math.ceil(n/2)+(i===1?3:2))
- }
-}
-function annexReadout(id,n){
- if(civicMeasures[id])return '读数 '+n+' / '+civicMeasures[id][2];
- if(id==='A3W')return '赞成 '+floor(n/10)+'　反对 '+n%10;
- if(id==='G2')return [1,2,4].map(a=>n&a?'灭':'亮').join(' · ');
- if(id==='SE-E')return '第 '+(n%4+1)+' 页 · '+(n&1?n&(n%4===1?4:8)?'已抽走':'空白':'有字');
- if(id==='SE-W')return '针脚 '+n+' / 3';
- if(id==='SE-B')return '积釉 '+n+' / 4';
- if(id==='N-NW')return ['平','入','出'][n%3]+' · '+['平','入','出'][floor(n/3)];
- if(id==='C16')return (n&1?'暗场':'亮场')+' · '+(n&2?'已落幕':'未落幕');
- return n?'查阅夜班簿':'尚未处理'
+ cityWorks[id]=[name,title,wingPlans[id][0],story,kind,color]
 }
 function civicState(id){
  const v=record().visits,key='civic.'+id+'.';
  return {v,key,n:v[key+'pos']||0,done:v[key+'end']||0}
 }
 function civicGoal(id,n){
- if(civicAnnexes[id])return annexReadout(id,n);
+ if(civicAnnexes[id])return wingReadout(id);
  switch(id){
  case 'C17':return '秤盘 '+rationSum(n)+' / 7 两';
  case 'C18':return ['二层 · 排出高水','一层 · 放下闸板','一层 · 提网'][n];
@@ -32726,8 +33231,7 @@ function cityUse(q){
   toast(msg||civicGoal(id,x));writeSave()
  };
  const finish=()=>cityFinish(id);
- const annex=civicAnnexes[id];
- if(annex)return annexAction(id,i,n,set,finish,q);
+
  switch(id){
  case 'C17':
   if(i===0)return rationSum(n)===7?finish():toast('秤砣还悬在半空。选取七两。');
@@ -32824,7 +33328,7 @@ function civicTick(q,dt){
  }else if(id==='F17')lit=lit||(i===2?n===2:!!(n&(1<<i)));
  else if(id==='A1')lit=lit||!!(n&(1<<i));
  else if(id==='E0')lit=lit||(i!==0&&i===[2,1,3,2][floor((clockTime-(q.cueAt??-9))/.66)]);
- else if(civicAnnexes[id])lit=lit||n===civicMeasures[id]?.[2];
+
  else lit=lit||i===n;
  if(q.twitch){q.twitch=max(0,q.twitch-dt);t+=q.twitch*sin(q.twitch*15)}
  needle.rotation.z=approach(needle.rotation.z,-t,dt*7);
@@ -36177,7 +36681,7 @@ function coldBloom(p,color,n=12,s=1,mode=0){
  sparkLight(p,color,6,1.38,.72)
 }
 function stepSparks(dt){
- settleOddities(dt);
+ settleOddities(dt);stepWings(dt);
  aura.age+=dt;stepSpectra(dt);followLight(dt);
  for(let i=fxLight.length-1;i>=0;i--){
   let l=fxLight[i];l.age+=dt;l.s.opacity=l.base*(1-smooth(l.age/l.life));
@@ -42237,13 +42741,13 @@ const bookHouse=[
  ['rub',2,-23.15,-12.46,'复写灯 · 涂黑的一栏','灯','同一个座位填了九种名字。墨水洗掉后，九个人的鞋印都停在同一处。'],
  ['cold',2,-31.97,-27.82,'水浸合订架','柜','给水管早就干了。蓝色的卷册仍在一滴一滴往上漏水。'],
  ['relay',2,-11.471,-23.31,'烧过的目录机','台','方管从屏幕里伸出，通往值班员口中。他的手指一直按在退格键上。'],
- ['margin',2,18.25,-17.251,'寄居的旧书衣','针','那团暗红色的东西贴着干燥的纸。书的名字被人割走了，刀口长满了牙齿。'],
+ ['margin',2,13.15,-17.251,'寄居的旧书衣','针','那团暗红色的东西贴着干燥的纸。书的名字被人割走了，刀口长满了牙齿。'],
  ['scraps',2,9.151,21.41,'题签的背面','箱','抄写员用纸绳把废弃的名签拴在一起，编成了一副小小的担架。'],
  ['date',3,-23.15,-12.46,'复写灯 · 空白日历','灯','每个归还日都写着明天。借阅室吞下又一个黎明，桌角仍留着昨天的余温。'],
  ['witness',3,-33.63,-23.443,'倒塌的期刊架','柜','看守人把“见过”两字刻在一截木头上。架子背后的字是“我没有同意”。'],
  ['ashcard',3,-13.144,-27.126,'焦黑的袋芯','台','“清除异议后，没有人再站起来。我们等了五分钟。第一个人开始变薄。”'],
- ['crib',3,18.064,15.918,'隔页里的细小鞋印','针','书签的线结上，有人用铅笔画了九十七个脚印。最后一个脚印比前面八个加起来还长。'],
- ['alarm',3,7.981,-30.32,'生锈的翻页钟','箱','钟摆用一截尺骨代替。整点时，它会把每本书往前翻一页。'],
+ ['crib',3,12.34,15.918,'隔页里的细小鞋印','针','书签的线结上，有人用铅笔画了九十七个脚印。最后一个脚印比前面八个加起来还长。'],
+ ['alarm',3,8.81,-30.32,'生锈的翻页钟','箱','钟摆用一截尺骨代替。整点时，它会把每本书往前翻一页。'],
  ['spare',4,-23.15,-12.46,'空椅与第四盏灯','灯','不管你站在哪一侧，灯都把影子投向北边。\n影子的脖子上有一条折痕。'],
  ['eighth',4,-21.4,-18.87,'书架背后的第八层','封','木板里有三颗掉了字的铜钮。右下角刻着一只极小的手，在按最后一只。'],
  ['vault',4,-21.4,-31.157,'第八层 · 拒绝编目的书','心','纸上粘着一层薄薄的皮屑，仍会起鸡皮疙瘩。\n“我没忘记他。我把他从目录里藏起来了。”'],
@@ -42251,7 +42755,7 @@ const bookHouse=[
  ['longway',4,-6.725,-27.373,'结痂的书车','箱','书车贴着墙行走，像一只找不到水的甲虫。车辙上压着一根金线。'],
  ['thread',5,-28.87,-16.76,'断线台 · 被割断的书脊','针','这里本来摆着一册没有人借过的期刊。木桌背面有人写着“送回五楼北墙。走过书架就是第八层”。'],
  ['loom',5,-19.652,-24.68,'胸腔里的装订机','心','每一块踏板都连向头顶的一处伤口。最远的一块上写着“压下时，请别看他”。'],
- ['suture',5,-32.36,-7.24,'编纂者的午饭','台','碗边留着一排浅浅的牙印。米粒被人逐颗写上了名字。碗是空的。'],
+ ['suture',5,-36.58,-6.17,'编纂者的午饭','台','碗边留着一排浅浅的牙印。米粒被人逐颗写上了名字。碗是空的。'],
  ['index',5,1.017,-22.851,'拒绝关机的终端','箱','第八层的电流穿过这台机器。它把所有无法识别的人称为“未归还”。'],
  ['errata',5,-6.525,-10.954,'错版导览','旧屏','屏幕上，三处金色光点围着一本闭合的书。它们依次亮起，每亮一次，书便把桌面咬去一块。'],
  ['chorus',6,-13.631,-5.742,'开审前的寄存处','簿','三根金线穿过桌板，伸向馆心。纸条上的字写得很重。\n“别只看他。看那些替他翻页的东西。”'],
