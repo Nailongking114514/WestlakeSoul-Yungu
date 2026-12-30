@@ -4785,7 +4785,7 @@ function spanBridge(x,z,X,Z,w,name,style,n,curved){
     let k=s*(w/2-.121);
     line([k,u-.211,v],[k,U-.211,p],.32,.572,wood?0x533727:0x807973,'stone');
     let open=(j>=floor(.43*count)&&j<floor(.43*count)+2)&&style!==1;
-    if(curved&&((name==='书院长桥'&&abs(bridge.x+sin(a)*v-181)<8)||j===0||j===count-1))continue;
+    if(curved&&((name==='书院长桥'&&abs(bridge.x+sin(a)*v-181)<8||name==='教学中心北桥'&&bridge.z+cos(a)*v> -199)||j===0||j===count-1))continue;
     if(open&&!curved&&name!=='北轴桥')continue;
     line([k,u+.496,v],[k,U+.496,p],.063,.077,0x77695a);
     line([k,u+1.02,v],[k,U+1.02,p],.097,.081,wood?0xa06a3a:0xb09d7d);
@@ -4864,7 +4864,15 @@ function builtCrossings(){
  };
  routes.forEach(([key,name],i)=>{
   const [x,z,X,Z,w]=key===142?[-5,-375,-5,-254,35]:bends[key]?[0,0,0,0,8.4]:cloudSurvey.spans[key];
-  const path=bends[key]||[[x,z],[X,Z]],width=bends[key]?(key===181?6.2:8.4):w;
+  const path=bends[key]||[[x,z],[X,Z]];
+  let width=bends[key]?(key===181?6.2:8.4):w;
+  // Survey boxes of paired spans include their shared parapet. The deck
+  // centres stay surveyed; reserve a continuous seam between the two rails.
+  const mate=({153:154,154:153,155:156,156:155,164:165,165:164})[key];
+  if(mate){
+   const [u,,U]=cloudSurvey.spans[mate];
+   width=min(width,min(abs(x-u),abs(X-U))-.38)
+  }
   for(let j=1;j<path.length;j++){
    const q=spanBridge(...path[j-1],...path[j],width,name,key<150?0:1,i+1,!!bends[key]);
    q.segment=j;q.ref=key
@@ -6204,7 +6212,7 @@ function stackedLibrary(b){
     horizontal(l,r,s,1,k===2?16.09:k===5?-4:undefined);
     horizontal(l,r,n,-1);
     vertical(l,n,s,-1);
-    vertical(r,n,s,1,k===2||k===5?-5.3:undefined)
+    vertical(r,n,s,1,k===5?-7.26:k===2?-5.3:undefined)
    }
    // Pale structural fascias and a narrow bronze reveal at each major break.
    if(k===2||k===5||k===6){
@@ -10992,7 +11000,7 @@ function condemnedSofa(x,z,a=0,tilt=0,raised=0){
 function terrarium(H){
  const h=H-.36;
  portraitRail(H,0x29372b,1);
- condemnedSofa(-.283,1.797,-.118,-.322,.714);
+ condemnedSofa(-.283,.624,-.118,-.322,.714);
  for(let j=0;j<8;j++){
   const s=j<4?1:-1,u=rd(1.2,2.794);
   graft(.287*s,3.851,.391,s*u,-3.873,rd(1.29,2.43),j%3?0x443425:0x665032,rd(-.275,.28),j%4,8,rd(-.41,-.121));
@@ -11579,7 +11587,8 @@ function floorBays(b,k){
     s.extra=aux&&s.d>9.61?aux:'';
     s.use=s.d<=9.61&&aux?aux:b.kind==='teaching'?'class':b.kind==='exam'?'exam':'lab';
     s.cut=s.extra?s.d*(.485+.083*gen()):s.d;
-    s.offset=clamp((gen()-.5)*s.w*.275,-.462,.462)
+    s.offset=clamp((gen()-.5)*s.w*.275,-.462,.462);
+    if(s.extra&&s.w<5.2)s.offset*=.45
    }
   })
  }
@@ -11593,11 +11602,12 @@ function planPortal(s){
   s.portalW=min(width,W*.46);
   s.portalH=isLab?[2.36,2.91,2.51,2.66,3.04,2.43,2.78][n]:2.24+.067*n;
   s.porch=s.theatre||s.wing||s.variant%5>1?0:(isLab?.54:.32)+(s.variant%3)*.121;
+  if(shortFlat(fullBay(s))){s.porch=0;s.jamb=0;s.portalW=min(1.354,s.portalW);return}
   s.jamb=s.theatre?0:clamp((W-s.portalW)*.5-.93,0,isLab?1.11:.61)*(((s.variant*37)%19)-9)/9
 }
 function collegeDivision(d,phase,s){return d*(.5+.089*sin(phase*2.417+1.521*s)+.014*s)}
 function flatDivision(w,d,phase){
- return {foyer:min(d-3.121,3.59+.42*cos(phase*.811)+.188*sin(phase*1.79)),x:min(.943,max(0,w*.5-2.149)*.842)*sin(phase*1.411)}
+ return {foyer:min(d-3.19,3.59+.42*cos(phase*.811)+.188*sin(phase*1.79)),x:min(.943,max(0,w*.5-2.149)*.842)*sin(phase*1.411)}
 }
 // Seminar annex or personal office. The broad circulation path stops short
 // of the rear wall, so a second door can never be opened into a table.
@@ -12110,6 +12120,18 @@ function suiteDressing(b,k,S){
  const w=S.w,d=S.d,h=(b.y[k+1]-b.y[k])/unitSize-.237,phase=k*23+S.i;
  const four=b.kind==='college';
  const variant=(S.variant+phase)%4;
+ if(shortFlat(S)){
+  missingTenant(b,k,S,h);
+  for(let a of [-1,1]){
+   const x=a*(w/2-.168);
+   frame(x,.617,-a*PI/2,()=>{
+    box(0,1.513,0,.853,1.12,.049,bookOil,7);
+    dogear(.031,.068,.378,phase,.86,true,phase%3);
+    leak(0,1.347,.039,.623,.953,0,a>0?0x4e231e:0x333632)
+   })
+  }
+  return
+ }
  bathDressing(w,h,four,phase);
  commonJoinery(b,S,h,phase,four);
  shutteredHouse(b,S,h,phase);
@@ -13557,8 +13579,9 @@ function laundryBay(b,H){
  }
  for(let i=0;i<max(2,floor((-A-8.37)/2.891));i++){
   const x=A+1.68+i*2.84;
-  studentDesk(x,-2.756,1.879,i%3===1);
-  if(i%2===0)votiveWheel(x,2.638,-2.577,.553,6)
+  const lineZ=max(-2.756,back+1.66);
+  studentDesk(x,lineZ,1.879,i%3===1);
+  if(i%2===0)votiveWheel(x,2.638,lineZ+.179,.553,6)
  }
  for(let i=0;i<min(6,ceilN(-A/5));i++){
   let x=A+1.04+i*1.106;
@@ -13765,6 +13788,49 @@ function bedCell(w,d,s,c,phase,compact=false){
   box(x+s*.041,1.721,.242,.018,.142,.332,0x754337,'cloth')
  }
 }
+// At the short ends of the surveyed wings use a through aisle instead of
+// subtracting a full entrance lobby from an already shallow bedroom.
+function shortFlat(s){return s.bin==='flat'&&(s.d<5.96||s.w<6.4)}
+function endResidence(b,k,s,H,colour,linen,id){
+ const {w,d}=s,phase=k*23+s.i,paired=w>=6.4,aisle=paired?1.17:0;
+ const width=w*.5-aisle;
+ roomLamp(0,1.17,H,b.id[0]==='C'?0x84a8af:0xd89261);
+ for(const side of [-1,1]){
+  const tag=side<0?'A':'B',tone=side<0?linen:tint(linen,.72);
+  if(paired)frame(side*aisle,1.12,side*PI/2,()=>{
+   const shift=side*(1.12-d/2);
+   frame(shift,0,0,()=>partition(d,H,1.075,2.188,colour,-shift));
+   addDoor(0,0,0,1.075,2.188,'bed',id+'.'+tag,tag)
+  });
+  const bx=side*(w*.5-.611),z=d-1.223;
+  bed(bx,z,.924,2.056,tone,phase+side);
+  const desk=width>2.12;
+  if(desk){
+   const size=min(1.51,width-1.32),x=side*(aisle+.17+size/2);
+   studentDesk(x,d-.511,size,side>0,false,phase+side);
+   booksOnTop(x-.156,.824,d-.53,5,tone)
+  }
+  frame(bx,d-.151,PI,()=>{
+   box(0,1.49,0,.927,.074,.246,bookOil,7);
+   booksOnTop(-.28,1.533,0,8,tone);
+   rent(0,2.383,.046,.641,.754,tone,phase+side,0,.045);
+   housingLamp(.321,1.941,.089,side>0?0xe9a34d:0x6d929e,.43)
+  })
+ }
+ if(paired&&d>=3.63){
+  frame(0,d-1.527,0,()=>{
+   partition(2*aisle,H,1.012,2.158,colour);
+   addDoor(0,0,0,1.012,2.158,'wash',id+'.wash','盥洗');
+   box(0,.042,.74,2.17,.025,1.42,0x676f68,'tile');
+   frame(.898,.763,-PI/2,()=>{
+    fixtureWall(0,.463,0,.694,.854,.332,0x59463c,7);
+    oval(0,.904,.04,.31,.089,.193,0xc3b9a6,52);
+    pewterTap(0,.944,-.07,.731);
+    mattedMirror(0,1.65,-.112,.683,.931,phase)
+   })
+  })
+ }
+}
 function suiteModule(b,k,S,H){
  // Theatre wings have an authored shared hall spanning several bays.
  if(!S.theatre&&unitSize!==bodyStep)return inHandscale(()=>suiteModule(b,k,fullBay(S),campusMetres(H)));
@@ -13797,6 +13863,7 @@ function suiteModule(b,k,S,H){
  if(ashVeil.visible&&!b.qi)afterRoom(b,k,S,h);
  if(lab){roomProgram(b,S,k,h,id);return}
  const phase=k*23+S.i,linen=pick([0x8d9284,0x714442,0x425462,0x967352,0x465d58,0x746570]);
+ if(shortFlat(S))return endResidence(b,k,S,h,wallColor,linen,id);
  roomLamp(0,d*.39,h,phase%4===0?0x93422d:0x617875);
  // Ginkgo inlay marks the threshold, a soft pool of light at the shared table.
  const tintC=four?b.hue:0x627470;
@@ -14914,7 +14981,7 @@ function wingRoom(b,k,i,w,d,H,jamb,door,tail=false){
  // In deeper galleries the previous room physically retracts a screen.
  // No partition is placed across a two-ended service passage.
  if(d>5.6&&!tail&&q.first>0&&actions.some(m=>m==='watch'||m==='far'||m==='back')){
-  const v=mid-.24;
+  const v=mid-(id==='G4'?1.37:.24);
   q.shutter=joint(target);
   inLayer(q.shutter,()=>{
    const pitch=id==='H5W'?.28:.166;
@@ -16244,8 +16311,8 @@ function finalJudgement(b,k,H){
   }
  });
  for(let s of [-1,1]){
-  for(let j=0;j<8;j++){
-   let x=(j+.681)*2.803*s;
+  for(let j=0;j<7;j++){
+   let x=(j+.589)*2.803*s;
    frame(x,back+.463,.017,()=>{
     box(0,H*.5,0,2.774,H-.353,.47,bookOil,7);
     rent(0,H-.419,.298,1.932,H-.911,j%2?0x4a1b20:0x541a1b,j);
@@ -16268,10 +16335,10 @@ function finalJudgement(b,k,H){
    fallLight([X,H-.364,back+4.414],[X-1.211,.087,back+5.66],.144,2.416,0xee8d45,.221);
    if(j===0)driftLeaves(X,back+8.536,.826,3.471,3.789,43)
   }
-  for(let i=-1;i<=1;i++)sealedStacks(23.66*s,-14.872+3.087*i,-s*PI/2,2.844,4.153,7,10,.474)
+  for(let i=-1;i<=1;i++)sealedStacks((width-.61)*s,-12.78+2.746*i,-s*PI/2,2.541,3.89,7,10,.474)
  }
  for(let j=0;j<67;j++){
-  let a=TAU*j/67,x=6.082*sin(a),u=-14.222+4.774*cos(a);
+  let a=TAU*j/67,x=6.082*sin(a),u=-12.63+3.347*cos(a);
   dogear(x,.071,u,a,1.161,true,2);
   box(x,.108,u,.127,.006,.129,0x831317,13,a)
  }
@@ -16715,9 +16782,9 @@ function boilingRoom(b,H){
  frame(20,-12.627,0,()=>inHandscale(()=>serviceCart(b.id+'.boil',ashVeil.visible?'pyre':'sluice',7)));
  const hot=0xff451d,mist=0x8bafac;
  for(let s of [-1,1]){
-  const X=s*20,Z=-14.847;
+  const X=s*(W-7.03),Z=-D+7.503;
   for(let j=-1;j<=1;j++){
-   const u=X+j*5.097;
+   const u=X+j*3.84;
    boilVessel(u,Z,j===0?1.493:1.027,j!==1);
    const hood=chasedLathe('hood',[[1.477,0],[1.514,.12],[1.481,.161],[.623,.836],[.583,.892],[.583,1.08]],16);
    relief(u,H-1.534,Z,1.275,1,1.109,0x544535,4,hood);
@@ -16729,27 +16796,27 @@ function boilingRoom(b,H){
     catenary([u-1,H-.776,Z+1.01],[u+.834,H-1.016,Z+1.124],1.229,.031,0x5e311c)
    }
   }
-  for(let i=0;i<4;i++)rod([X-8.416,H-.412-i*.212,Z-2.618],[X+8.416,H-.412-i*.212,Z-2.618],.179,deadBronze,4);
-  for(let i=0;i<5;i++)scullery(X+(i-2)*4.148,-D+1.313,.0,H,0x5b5d57);
+  for(let i=0;i<4;i++)rod([X-6.02,H-.412-i*.212,Z-2.618],[X+6.02,H-.412-i*.212,Z-2.618],.179,deadBronze,4);
+  for(let i=-1;i<=1;i++)scullery(X+i*4.148,-D+1.313,.0,H,0x5b5d57);
   for(let i=0;i<7;i++){
    let x=s*(W-1.331),z=i*4.274-11.231;
    if(i%2===0)brokenFridge(x,z,-s*PI/2,0x575651);
    else scullery(x,z,-s*PI/2,H,0x5b5045)
   }
   for(let j=0;j<6;j++){
-   const u=s*(32.482-.261*sin(j)),v=(j-2.5)*4.562;
+   const u=s*(W-4.61-.19*sin(j)),v=(j-2.5)*4.31;
    fixtureWall(u,.476,v,1.833,.922,3.208,0x59584e,4);
    box(u,.97,v,1.916,.124,3.32,0x837060,29);
    oval(u-.164,1.138,v+.138,.729,.071,1.024,0x694037,1,0,0,0,1);
    if(j%3===0)rottenOffering(u,v,1.11,1.66,19);
    else for(let q=0;q<16;q++)cyl(u-.4+(q%3)*.414,1.091+.117*floor(q/3),v-.48+.817*cos(q),.138,.091,0x98907a,29,13,.813)
   }
-  for(let j=0;j<5;j++){
-   const u=s*(10.31+j*5.69),v=16.239;
+  for(let j=0;j<3;j++){
+   const u=s*(5.71+j*4.18),v=16.239;
    trayReturn(u,v,PI,j%2===0);
    for(let i=0;i<3;i++)box(u-.694+i*.591,.364,v+2.411,.621,.581,.828,0x695333,7,.113);
    if(j%2===1)cageBeacon(u,2.961,v,mist,4,.786);
-   const e=s*8.886;
+   const e=s*8.112;
    if(j===1)scullery(e,5.1,s*PI/2,H,0x5f5041)
   }
   const v=12.463;
@@ -16764,15 +16831,15 @@ function boilingRoom(b,H){
   cageBeacon(X-1.313,H-1.221,8.717,hot,4.32,.776);
   for(let j=0;j<6;j++){
    const a=1.0472*j;
-   const x=X+7.5*sin(a),z=.44+7.5*cos(a);
+   const x=X+4.72*sin(a),z=.44+7.5*cos(a);
    trace(x,z,4.8,4.02,.764,50,0x472d1e);
    trace(x+.471,z,2.84,1.992,.247,47,0x6b170e,.081);
    catenary([x,H-.227,z],[X+6.5*sin(a+1.139),H-.269,.44+6.5*cos(a+1.139)],rd(.416,1.41),.036,coalIron)
   }
   if(s<0){
    // The cold side has routes through the dish racks.
-   for(let j of [-1,1])for(let i=0;i<4;i++){
-    let u=X+j*4.336,z=-9.13+i*5.34;
+   for(let i=0;i<4;i++){
+    let u=X+2.36,z=-9.13+i*5.34;
     frame(u,z,PI/2,()=>{
      if(i===1)brokenFridge(.017,0,PI);else trayReturn(0,0,0,i===0);
      if(i%3===0)for(let k=0;k<5;k++)crystal(.128*k,.581,.671,.718+k*.268,.17,0x79bccd,k,.447)
@@ -16783,8 +16850,8 @@ function boilingRoom(b,H){
   }else{
    for(let i=0;i<9;i++){
     let z=-9.368+i*2.464;
-    box(X-7.93,.054,z,.223,.022,2.458,oldSlate,4);
-    for(let j=0;j<17;j++)box(X-7.93,.077,z-1.16+.14*j,.244,.023,.039,0x6f614d,29)
+    box(X-4.39,.054,z,.223,.022,2.458,oldSlate,4);
+    for(let j=0;j<17;j++)box(X-4.39,.077,z-1.16+.14*j,.244,.023,.039,0x6f614d,29)
    }
    for(let i=0;i<4;i++){
     trace(X+rd(-4.1,4.1),rd(-6.3,6.3),5.576,4.148,.39,47,0x4f130e,.071+i*.004)
@@ -16974,18 +17041,18 @@ function endlessTable(x,z,len,H,s,ritual=true){
 function bridalChambers(b,H){
  const W=b.w*.5,D=b.d*.5;
  for(let s of [-1,1]){
-  endlessTable(12.613*s,5.424,18.272,H,s);
-  endlessTable(21.351*s,-9.093,12.114,H,s);
-  const x=27.901*s;
+  const x=(W-7.28)*s;
+  endlessTable(5.34*s,6.27,16.68,H,s);
+  endlessTable(5.34*s,-11.16,10.443,H,s);
   for(let j=0;j<3;j++){
-   const span=[11.314,14.561,10.323][j],Z=[-16.516,-3.579,8.863][j];
+   const span=[12,15,13][j],Z=[-14.5,-1,13][j];
    frame(x,Z,s*PI/2,()=>{
     const w=W-abs(x)-.46;
     partition(span,H-.211,1.648,2.517,0x70392d);
     addDoor(0,0,0,1.648,2.517,'suite','H5.3.banquet'+s+'-'+j,['桂','兰','荷'][j]);
-    for(let q of j===0?[-1,1]:[s===1?-1:1])studWall(q*span*.5,w*.5,.145,w,H-.211,0x62352d);
+    for(let q of j===0?[-1,1]:[-s])studWall(q*span*.5,w*.5,.145,w,H-.211,0x62352d);
     vaultRib(0,2.714,-.184,2.223,.729,.188,oldBell,2);
-    endlessTable(0,w*.5,w-5.373,H,s+j,false);
+    endlessTable(0,w*.535,w-4.327,H,s+j,false);
     if(j!==2){
      for(let t=0;t<5;t++)graft(span*.438,.113,rd(3.1,w-1.54),-rd(.485,2.496),H-.446,.921,0x702112,.682*t,t%4);
      fireflyMould(span*.354,.113,w*.719,14,2.083,0x91412a)
@@ -16993,15 +17060,15 @@ function bridalChambers(b,H){
     for(let q of [-1,1])rent(q*1.669,H-.882,-.367,1.276,H-1.038,0x622119,j,PI,.15*q)
    })
   }
-  brokenFridge(9.616*s,-D+1.161,0);
+  brokenFridge(5.358*s,-D+1.161,0);
   for(let j=0;j<8;j++){
-   const z=D-4.582-5.814*j;
+   const z=D-4.582-5.202*j;
    const X=s*(7.11+sin(j*.661)*1.646);
    trace(X,z,2.53,4.197,.917,j%2?47:50,0x58251a);
    if(j%3===1)waxCluster(X,z,10,.066,1.376);
    if(j===5)remains(X,z,.54,0x512314)
   }
-  const v=16.464*s;
+  const v=10.452*s;
   hungMenu(v,2.332,-D+.681,5.419,1.918,3,'坐　等　齐　人');
   for(let j=0;j<6;j++)graft(v,.144,-D+1.442,rd(-4,4),rd(1.312,H-.283),1.981,0x6d231e,rd(-.517,.661),j%4);
   cageBeacon(v,2.331,-D+1.479,0xd34813,4.12,.97);
@@ -17977,6 +18044,11 @@ function turnManuscript(t){
 // The public side is the scale of a small academic office. Four
 // vaulted bays can only be reached through its double-leaf inner door.
 function councilRoom(b,H){
+ const scale=unitSize;
+ try{unitSize=officeScale;return councilPlan(b,H/officeScale)}
+ finally{unitSize=scale}
+}
+function councilPlan(b,H){
  const limestone=0x504842,iron=0x332d2a,cap=0x917042,trim=0xb88b52;
  frame(0,2.78,0,()=>{
   partition(4.59,H,1.377,2.47,0x6a6759);addDoor(0,0,0,1.377,2.47,'room',officeId,'校长室');
@@ -19052,7 +19124,8 @@ function facultyWitness(b,k,s,H){
 function missingTenant(b,k,s,H){
  const f=b.id.startsWith('F'),tone=f?0xff9c54:0x80e5d2,seed=hauntKey(roomId(b,k,s.i)),W=s.w;
  const key=(ashVeil.visible?'ash.':'')+b.id+'.tenant';
- frame(W*.5-.917,1.951,0,()=>{
+ const small=shortFlat(s);
+ frame(small?0:W*.5-.917,small?s.d-.082:1.951,small?PI:0,()=>{
   box(0,1.54,.011,1.41,1.707,.103,0x382b27,7);
   box(0,1.04,.154,1.515,.078,.362,oldBell,29);
   for(let j of [-1,1]){
@@ -19084,6 +19157,7 @@ function missingTenant(b,k,s,H){
   }
   glow(0,1.81,.467,1.962,tone,.416)
  });
+ if(small)return;
  const {foyer,x}=flatDivision(W,s.d,k*23+s.i);
  frame(x,foyer+.38,0,()=>{
   const y=H-.269;
@@ -21479,13 +21553,14 @@ function perimeter(){
  const nodes=[
   [126,146],[150,92],[444,97],[585,106],[693,119,43,'north','北门'],
   [830,121],[1012,145],[1126,174],[1268,210],[1291,252],
-  [1291,406,16,'eastCourt','书院东外门'],[1291,624],
+  [1291,406,16,'eastCourt','书院东外门'],[1291,592],
+  [1311,613],[1311,665],
   [1291,681,14,'eastField','体育馆东门'],[1291,1008],
   [1291,1081,12,'eastGarden','东南庭院门'],[1291,1213],[1273,1236],[977,1255],
   [789,1261],[743,1214],[693,1214,48.74,'south','一号门'],[643,1214],[612,1261],
   [541,1261,18,'southLife','生活区南门'],[343,1267],[169,1269],[126,1249],
-  [126,1049,15,'westHome','生活区西门'],[126,808],[126,622,17,'westStudy','学术西门'],
-  [126,409,14,'westGardens','西北生活区门'],[126,148]
+  [126,1049,15,'westHome','生活区西门'],[126,846],[119,836],[119,780],[126,769],[126,622,17,'westStudy','学术西门'],
+  [126,409,14,'westGardens','西北生活区门'],[126,275],[117,263],[117,201],[126,188],[126,148]
  ];
  for(let i=0;i<nodes.length;i++){
   const [u,v,w,id,name]=nodes[i];
@@ -25700,7 +25775,8 @@ function ruinHouse(b){
  // The autumn laundry line has snapped halfway across the court. Three
  // empty windows hold billowing sheets; an old ribbon survives on the fourth.
  for(let s of [-1,1]){
-  const end=s===1?10.4:5.7,x=s*(w-16.16);
+  // Keep H2's laundry line and its support clear of the arcade doors.
+  const end=s===1?10.4:5.7,x=s*(w-(b.id==='H2'&&s===1?19.61:16.16));
   const q=[x,end+7.32,z+12.68],r=[s*3.93,end,z+14.737];
   braid([q,[s*14.26,end+2.64,z+13.414],r,[s*2.147,end-1.447,z+15.947]],.122,char,41,.44,true);
   rod([x,0,z+12.68],q,.319,char,41,.641,12);
@@ -26258,14 +26334,14 @@ function ruinedInteriors(b,k,H){
     haul(s*2.884,11.681,s*5.311,14.22,.862,0x932518,.139)
    }
    fallLight([.74,H-.412,15.21],[1.13,.1,12.75],.267,2.774,0xc1482a,.272,1.13);
-   spatter(2.321,18.62,-1.235,1.347,.127);
-   floorLabel(0,2.17,22.339,3.513,.377,'公约失效　·　请往 H5',PI)
+   spatter(2.321,18.62*officeScale,-1.235,1.347,.127);
+   floorLabel(0,2.17,22.339*officeScale,3.513,.377,'公约失效　·　请往 H5',PI)
   }else if(k===2){
    for(let s of [-1,1])for(let j=0;j<5;j++){
-    let x=(7.811+j*3.792)*s;
+    let x=(7.811+j*3.247)*s;
     quill(x,H-.113,-15.641,.661,2.119,1.182,clotBrass,PI+s*.451,.62,j,1);
     rod([x,H-.262,-15.984],[x-.817*s,.939,-17.37],.057,brokenSteel,29,.154,8);
-    leak(x,1.78,-20.562,1.55,3.36);
+    leak(x,1.78,-z+.21,1.55,3.36);
     if(j%2)remains(x+.262,-16.872,1.435*s,0x583335,.099)
    }
   }else{
@@ -27105,7 +27181,7 @@ function impactFoe(e,dt){
  if(!e.force||e.force.lengthSq()<.001)return;
  let p=e.g.position,prev=p.clone(),oldSpeed=e.force.length();
  const d=e.force.clone().multiplyScalar(dt);
- p.add(d);separate(p,e.radius,e.layer||0,opponentHeight(e));
+ moveBody(p,d,e.radius,e.layer||0,opponentHeight(e));
  const h=elevation(p.x,p.z,prev.y,e.layer||0);
  if(!validStep(p,prev)||abs(h-prev.y)>.434){p.copy(prev)}
  else p.y=h;
@@ -27201,13 +27277,17 @@ function waterMotion(pose=true){
 }
 function separate(p,r,layer=level,agentHeight=null){
 
- for(let j=0;j<2;j++)for(let b of around(p.x,p.z)){
+ for(let j=0;j<5;j++){
+  const ox=p.x,oz=p.z;
+  for(let b of around(p.x,p.z)){
   if(b.closed===false||b.area===under&&layer===0||p.y>=b.hi-(b.flag==='step'?.386:.062)||p.y+(agentHeight??(hero?.g?max(1.33*bodyStep,hero.g.scale.y*1.819):1.728*bodyStep))<b.lo+.01)continue;
   let dx=p.x-b.x,dz=p.z-b.z;
   let X=dx*b.ca-dz*b.sa,Z=dx*b.sa+dz*b.ca,px=b.w+r-abs(X),pz=b.d+r-abs(Z);
   if(px<=0||pz<=0)continue;
   let mx=px<pz?(X>=0?px:-px):0,mz=px>=pz?(Z>=0?pz:-pz):0;
   p.x+=mx*b.ca+mz*b.sa;p.z+=-mx*b.sa+mz*b.ca
+  }
+  if(abs(p.x-ox)+abs(p.z-oz)<1e-7)break
  }
 }
 // The car is off centre. The playable edge follows the platform mesh.
@@ -27269,7 +27349,23 @@ function pressBack(next,old){
   next.x+=(next.x-body.x)*amount;next.z+=(next.z-body.z)*amount
  }
 }
+// Keep the centre on its original side of even a thin wall during a
+// long animation step, roll or impulse. Resolve sliding at each contact.
+function moveBody(p,delta,r,layer,height){
+ const n=max(1,Math.ceil(hypot(delta.x,delta.z)/max(.07,r*.86)));
+ for(let i=0;i<n;i++){
+  p.x+=delta.x/n;p.y+=delta.y/n;p.z+=delta.z/n;
+  separate(p,r,layer,height)
+ }
+}
 function stepWalk(delta){
+ const n=Math.ceil(hypot(delta.x,delta.z)/(footRadius*.86));
+ if(n<=1)return walkSlice(delta);
+ const start=player.pos.clone(),slice=V(delta.x/n,0,delta.z/n);
+ for(let i=0;i<n;i++)if(walkSlice(slice)<1e-7)break;
+ return dist(start,player.pos)
+}
+function walkSlice(delta){
  const p=player.pos,old=p.clone();
  p.x+=delta.x;p.z+=delta.z;pressBack(p,old);separate(p,footRadius);
  if(!validStep(p,old)){
@@ -27473,6 +27569,18 @@ function followCam(dt,snap=false){
  cam.position.copy(focus).addScaledVector(behind,camDist);
  cam.position.y=max(p.pos.y+.32*bodyStep,cam.position.y);if(p.wet)cam.position.y=max(level<0?(lakeAt(p.pos.x,p.pos.z)??p.pos.y)+.085:-.464,cam.position.y);
  if(!snap)impactOffset(a,immersive);
+ // Include the last fraction of the camera ray, water clamp and recoil.
+ if(cameraFail(cam.position)){
+  w.copy(cam.position).sub(focus);
+  let low=0,high=1;
+  for(let j=0;j<6;j++){
+   const mid=(low+high)/2;
+   cam.position.copy(focus).addScaledVector(w,mid);
+   if(cameraFail(cam.position))high=mid;else low=mid
+  }
+  cam.position.copy(focus).addScaledVector(w,low);
+  camDist*=low
+ }
  if(r<0||immersive){
   cam.rotation.order='YXZ';cam.rotation.set(-r,-a,0);
  }else cam.lookAt(focus);
@@ -37386,6 +37494,31 @@ function tieSlips(o,entries){
  // These moving groups can cross the original instance-cell boundary.
  o.boundingSphere.radius+=89
 }
+// Test the projected centre and rim of a tumbling structural member.
+ // A shard can miss the terrace with its pivot and still strike the slab.
+function slabContact(b,spot){
+ const m=b.offset.elements,s=b.span,c=b.center;
+ const x=spot.x+m[0]*c.x+m[4]*c.y+m[8]*c.z;
+ const z=spot.z+m[2]*c.x+m[6]*c.y+m[10]*c.z;
+ const rx=abs(m[0])*s.x+abs(m[4])*s.y+abs(m[8])*s.z;
+ const rz=abs(m[2])*s.x+abs(m[6])*s.y+abs(m[10])*s.z;
+ for(const site of buildings){
+  if(site.qi||site.H<=b.floorY)continue;
+  const lib=site.kind==='library',r=lib?75:(site.w+site.d)*.5;
+  if(abs(x-site.x)>r+rx||abs(z-site.z)>r+rz)continue;
+  for(const i of [-.86,0,.86])for(const j of [-.86,0,.86]){
+   const X=x+i*rx,Z=z+j*rz;
+   if(lib){
+    const q=localAt(site,X,Z);
+    for(let k=site.n;k>=1&&site.y[k]>b.floorY;k--){
+     if(site.y[k]<b.p.y-.26&&tierContains(site,k-1,q,.08)){
+      b.floorY=site.y[k]+.077;break
+     }
+    }
+   }else if(site.H<b.p.y-.26&&boundsB(site,X,Z,.06))b.floorY=max(b.floorY,site.H+.077)
+  }
+ }
+}
 function armRupture(){
  for(let b of faultBands){
   const {extents,p,vy,g}=b;
@@ -37400,6 +37533,7 @@ function armRupture(){
    // the surrounding paving. An object may not land on an imaginary sill.
    const bed=max(groundAt(spot.x,spot.z)+.084,gradeAt(spot.x,spot.z)+.063);
    b.floorY=max(-.63,bed);
+   if(b.mode==='link'||b.mode==='roof'||b.mode==='blade')slabContact(b,spot);
    if(b.id==='E12'){
     const lib=estate.get('E12'),q=localAt(lib,spot.x,spot.z);
     for(let k=1;k<lib.n&&lib.y[k]<p.y-1.6;k++)if(tierContains(lib,k-1,q,.79))b.floorY=lib.y[k]+.077
@@ -37429,6 +37563,15 @@ function driftOf(b,t){
  levelTumble(b,s*(1.1-.1*s)+.026*sin(hop*PI*g/(2*re)));
  const y=t>=hit?fallLimit(b):max(fallLimit(b),p.y+vy*cut-.5*g*cut*cut);
  const pos=b.place.copy(p).addScaledVector(b.direction,b.speed*(cut+.152*(1-exp(-rest*5.7))));
+ // The suspended conveyor fits between two higher facades. Its end
+ // bearings disengage before the falling segments slide down those walls.
+ if(b.id==='E13.link'){
+  const w=estate.get('E13W'),e=estate.get('E13S'),m=b.offset.elements;
+  const dx=b.center.x*m[0]+b.center.y*m[4]+b.center.z*m[8];
+  const r=abs(m[0])*b.span.x+abs(m[4])*b.span.y+abs(m[8])*b.span.z+.23;
+  const x=clamp(pos.x+dx,w.x+w.w*.5+r,e.x-e.w*.5-r)-dx;
+  pos.x=mix(pos.x,x,smooth(min(1,s*4)))
+ }
  pos.y=y+max(0,hop*(re-.5*g*hop));
  return pos
 }
@@ -45073,7 +45216,8 @@ function specialEmblem(b,z){
 // ---- 16-oddities.js ----
 function residentLoot(b,k,s,i,w,d,sign,compact){
  const id=roomId(b,k,s.i)+'.'+'ABCD'[i],v=s.variant+29*k;
- const width=min(1.01,w*.401),x=sign*(w*.5-width*.5-.15),z=min(.261*d,d/2-(compact?1.26:1.14));
+ const short=shortFlat(s),width=short?.924:min(1.01,w*.401);
+ const x=sign*(w*.5-width*.5-(short?.149:.15)),z=short?d/2-1.223:min(.261*d,d/2-(compact?1.26:1.14));
  const end=z-.742,top=.699;
  const j=compact?(b.id.startsWith('F')?4:5):b.index;
  const book=4*j+(s.i+2*k+i)%4;
@@ -45116,6 +45260,11 @@ function suiteFindings(b,k,s){
   }
   if(hauntKey(id)%3===0)placedObject(id,'chest',.29,.883,s.d-.261,PI,{seed:s.variant,brew:(s.i+k+b.index)%9});
  }else{
+  if(shortFlat(s)){
+   for(const side of [-1,1])residentLoot(b,k,s,side>0?1:0,s.w,s.d,side,true);
+   if(hauntKey(id)%4===0)placedObject(id,'chest',-s.w*.5+.413,.067,.495,PI/2,{seed:s.variant,brew:(k+2*s.i)%9});
+   return
+  }
   const {foyer,x}=flatDivision(s.w,s.d,phase);
   for(let t of [-1,1]){
    const w=s.w*.5-x*t;
@@ -48959,13 +49108,16 @@ function sealReason(id){
  const k=wardPlan.findIndex((a,j)=>id===chamberKey(j));
  return k<0||record().survey[k]?'':'门已锁　·　'+charterClue(k)+'　 /　手记 · 四把钥匙'
 }
+// The old layout is a local plan. Keep the fixtures, ward triggers, actors
+// and the inner hall within the same measured fourth-floor envelope.
+const officeScale=.746;
 function registerOffice(){
  const b=estate.get('A1');
  onPlan(b,()=>{
-  const flame=ember('council','校长办公室',0,12.57,.095);flame.office=true;
-  poi('talk','steward','管理残影',-.18,20.26,stalls.steward[1],.096,{office:true,style:1,facing:PI});
+  const flame=ember('council','校长办公室',0,12.57*officeScale,.095);flame.office=true;
+  poi('talk','steward','管理残影',-.18,20.26*officeScale,stalls.steward[1],.096,{office:true,style:1,facing:PI});
   for(let [i,[title,id,name,s,z,style]] of wardPlan.entries())
-   poi('talk',id,name,15.16*s,z,stalls[id][1],.106,{office:true,ward:i,style,facing:-1.57*s});
+   poi('talk',id,name,15.16*s*officeScale,z*officeScale,stalls[id][1],.106,{office:true,ward:i,style,facing:-1.57*s});
  },b.y[officeFloor])
 }
 function officeAt(p){
@@ -48973,6 +49125,7 @@ function officeAt(p){
  const b=estate.get('A1');
  if(p.y<b.y[officeFloor]-.28||p.y>=b.H-.24)return -1;
  const q=localAt(b,p.x,p.z);
+ q.x/=officeScale;q.z/=officeScale;
  if(q.z<2.78||q.z>=councilEnd)return -1;
  if(q.z<councilZ)return abs(q.x)<2.29?4:-1;
  if(abs(q.x)<chamberHalf)return q.z>=archiveZ&&abs(q.x)<4.459?6:5;
@@ -49000,7 +49153,7 @@ function unlockChamber(teleport=true){
  if(teleport){
   save.home='council';save.flags.chamberDue=0;
   recalc(true);clearArena(true);
-  relocate(globalAt(estate.get('A1'),.02,8.84,estate.get('A1').y[officeFloor]+.069),0,PI*.5);
+  relocate(globalAt(estate.get('A1'),.02,8.84*officeScale,estate.get('A1').y[officeFloor]+.069),0,PI*.5);
   player.inv=3;player.yaw=player.face=PI/2;followCam(0,true);sound('fire');
   toast(save.flags.ash?'校长办公室已解锁　·　工坊现已迁至余火渡口':'校长办公室已解锁　·　此处交易受庇护')
  }
@@ -55413,7 +55566,7 @@ function nearWard(e,P){
 }
 function walkFoe(e,delta,ignore=false){
  const p=e.g.position,start=p.clone();
- p.add(delta);separate(p,e.radius,e.layer,opponentHeight(e));
+ moveBody(p,delta,e.radius,e.layer,opponentHeight(e));
  const h=elevation(p.x,p.z,p.y,e.layer),deltaH=h-start.y;
  if(!validStep(p,start)||abs(deltaH)>.412||dist(p,e.home)>combatRadius(e)||e.building&&!(e.storey===-1?inCellarFoot:boundsB)(estate.get(e.building),p.x,p.z,-e.radius*.54)||
    e.ring&&arcSpaceAt(p)!==e.ring||inSanctum(p)||!ignore&&dist(p,player.pos)<e.radius+.273*bodyStep&&dist(p,player.pos)<dist(start,player.pos)){
